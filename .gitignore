@@ -12,6 +12,7 @@ hardware/esp32-connectivity/evidence/
 hardware/esp32-simulator/evidence/
 
 .venv/
+.venv
 .ruff_cache/
 build/
 dist/
