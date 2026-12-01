@@ -155,23 +155,34 @@ the bridge OFF shows red. An external control app disconnecting alone does not
 mean the telescope-side bridge connection failed. There is no top connection switch.
 
 Keep-alive/heartbeat may prevent unwanted idle disconnects on some devices.
+
+The Pi service uses a persistent Bridge supervisor. TCP 3000 remains available
+even when the telescope endpoint is temporarily unreachable, while the proven
+AUX relay retries upstream in the background. `get cosmos.proxy` distinguishes
+the always-live Bridge process from `connected`, `connecting`, and
+`unreachable` telescope states and includes the endpoint, last error, retry
+count, and next retry delay. TCP 2000 is exposed only after the upstream stream
+and both motor encoders have been verified.
 Use **Control Bridge** for the SkyQLink bridge or **Diagnostics** for modern-module
 polling settings. Direct SkyQLink motor connections have their own settings under
 Motor control. Keep-alive does **not** override the user-idle release timer.
 
 On the managed Raspberry Pi service, startup waits for a stable routed source
-address before binding, enables the configured five-second Bridge heartbeat, and
-uses a ten-second restart delay. If the active route changes while discovery is
-running, the Bridge exits so systemd can restart it on the correct interface.
+address before binding and enables the configured five-second Bridge heartbeat.
+If the active route changes, the child relay is rebuilt on the correct interface
+while the persistent supervisor keeps management/status available.
 Use the application's own **Discover SkyQLink / Celestron Modules** operation as
 the authoritative module search; it performs protocol checks and identifies the
 device rather than merely finding an open TCP port.
 
-Reverified 2026-11-25 after reboot: application discovery found the physical
+Reverified 2026-11-30 through two controlled telescope resets: application
+discovery found the physical
 SkyQLink/WiFly RN-171 at `192.168.1.231:2000` (WiFly `2.40-CEL`, both motor
-controllers `5.24`). After Bridge restart, the management endpoint was Ready,
-both encoder streams were fresh, and polling held approximately 3.998 Hz with
-zero observed overruns. No physical movement was requested in that check.
+controllers `5.24`). The same supervisor and TCP 3000 endpoint remained live
+while the telescope was absent, reported the upstream state, and restored fresh
+replies from both encoders after the telescope rejoined. No physical movement
+was requested in that recovery check. The earlier November 25 polling check held
+approximately 3.998 Hz with zero observed overruns.
 
 ## Application tabs
 

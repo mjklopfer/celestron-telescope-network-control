@@ -34,6 +34,6 @@ if [ -z "$BIND_IP" ]; then
 fi
 echo "Using stable Bridge LAN address $BIND_IP for telescope $TELESCOPE_HOST" >&2
 cd "$PROJECT_DIR"
-exec "$PROJECT_DIR/.venv/bin/python" -m bridge_mode \
+exec "$PROJECT_DIR/.venv/bin/python" -m bridge_service \
     --host "$TELESCOPE_HOST" --port 2000 --bind "$BIND_IP" \
-    --heartbeat --heartbeat-interval 5
+    --retry-interval 2 --heartbeat --heartbeat-interval 5

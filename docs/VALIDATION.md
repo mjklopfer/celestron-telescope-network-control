@@ -496,3 +496,30 @@ Also verified a calibration JSON with a nonexistent source_log loads its embedde
 samples without creating or opening that path. Four calibration tests passed.
 Default logging remains under the user data directory; provenance does not select
 a log destination. Documentation and loader comments now make that explicit.
+
+## Persistent Raspberry Pi Bridge supervisor — 2026-11-30
+
+The managed Pi launcher now runs `bridge_service.py`. The supervisor retains the
+TCP 3000 management endpoint while the child AUX relay reconnects upstream and
+reports schema 2 status with the telescope endpoint, connected/connecting/
+unreachable state, last error, retry count and next retry delay. The child relay
+does not publish TCP 2000 until the upstream stream and both motor encoders have
+been verified. Management clients are handled concurrently so an abandoned
+status connection cannot block later status requests.
+
+Two controlled telescope resets exercised the outage path. The supervisor
+process and management endpoint stayed active; status changed to connecting or
+unreachable while `192.168.1.231:2000` was absent, then returned to connected
+after application discovery again identified the physical RN-171 (`2.40-CEL`,
+MAC `00:06:66:54:a2:bb`) and both motor controllers (`5.24`). The dashboard then
+received fresh replies from both encoders without a manual supervisor restart.
+No telescope movement was requested for this recovery check.
+
+The focused Bridge suite passed 45 tests and the new supervisor suite passed 2
+tests on the deployed Pi. With endpoint locks isolated from two already-running
+local MCP processes, the complete Windows workstation suite passed 271 tests
+with 19 platform/display skips. The complete suite is not claimed clean on the
+deployed Buster Python 3.7 interpreter: unrelated modern-language/library tests
+require the documented side-by-side Python 3.10+ application environment, and
+GUI tests require a display. A one-hour repeated-outage soak remains an
+acceptance item.

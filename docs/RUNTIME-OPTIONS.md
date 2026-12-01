@@ -51,6 +51,13 @@ There is currently **no** GUI `--noapi`, `--api`, `--bridge`, `--keymap`, `--pro
 
 Use `cosmos90gt-bridge` or `python -m bridge_mode`. This starts the relay immediately without a GUI. Close Motor control and other direct clients first. Ctrl+C requests Stop and bridge shutdown. Listening ports are TCP 2000 (control), TCP 3000 (management) and UDP 55555 advertisement; this CLI does not offer switches to change those listener ports.
 
+The managed Raspberry Pi launcher `tools/run_pi_bridge.sh` instead starts
+`bridge_service.py`. That persistent supervisor keeps TCP 3000 available and
+reports the upstream telescope as connected, connecting or unreachable while
+it retries the existing relay. TCP 2000 is published only after upstream motor
+feedback is verified. Use the raw command above for foreground diagnostics; use
+the supervised launcher for unattended boot operation.
+
 | Option | Default | Function / when to use | When not to use |
 | --- | --- | --- | --- |
 | `-h`, `--help` | — | Show syntax and exit. | Not a live test. |

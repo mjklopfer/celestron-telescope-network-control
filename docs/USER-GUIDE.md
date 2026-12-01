@@ -331,6 +331,20 @@ The bridge also provides discovery on UDP 55555 and limited management on TCP
 3000. Allow local-network firewall access; opening a local port does not prove
 that another device can reach it.
 
+On the managed Raspberry Pi deployment, a persistent supervisor owns TCP 3000
+and keeps management/status available while the telescope is powered off,
+rebooting or temporarily absent from Wi-Fi. The status explicitly distinguishes
+the Bridge process from its upstream telescope state: `connected`, `connecting`
+or `unreachable`, including the attempted endpoint, last error, retry count and
+next retry delay. It exposes TCP 2000 only after the telescope stream and both
+motor encoders have replied. Do not repeatedly restart a healthy supervisor
+merely because the telescope is reconnecting; correct telescope power/network
+availability and let the reported retry continue.
+
+The raw `python -m bridge_mode` command remains a single relay process. The Pi
+service wrapper uses `bridge_service.py`, which supervises and restarts that
+relay internally without giving up the management endpoint.
+
 ### Local jogging while Control Bridge is ON
 
 The Motor control tab remains available with an amber marker and a warning panel.

@@ -561,9 +561,7 @@ class Bridge:
                       log_directory=str(self.recorder.directory))
             self.lease.acquire()
             check_direct_route(self.host)
-            data_server = self.listen(self.listen_port)
             management_server = self.listen(self.management_port)
-            self.listen_port = data_server.getsockname()[1]
             self.management_port = management_server.getsockname()[1]
             self.upstream = self.socket_factory((self.host, self.port), 3)
             self.upstream.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
@@ -584,6 +582,10 @@ class Bridge:
                     raise ConnectionError('Bridge not ready: encoder replies missing; disconnect other telescope clients')
             if self.stopping.is_set():
                 return
+            # Do not advertise a connectable motor-control socket until the
+            # exclusive upstream AUX stream and both encoders are verified.
+            data_server = self.listen(self.listen_port)
+            self.listen_port = data_server.getsockname()[1]
             if self.advertise:
                 self.udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
                 self.udp.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)

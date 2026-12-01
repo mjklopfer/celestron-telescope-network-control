@@ -2,6 +2,22 @@
 
 Update 2026-11-18: the GUI now selects legacy, modern-module or read-only proxy behavior. See [current capabilities](INTERFACE-MODES.md). The separation below remains the longer-term architecture plan; full capability discovery and MCP parity still require further work.
 
+Update 2026-11-30: optical-tracking integration should consume named telescope
+connection profiles from this project. One profile identifies one physical
+mount, adapter generation, data/management endpoints and transport policy.
+Legacy SkyQLink uses the persistent supervised Bridge; a modern Celestron Wi-Fi
+module uses the modern direct control/profile path. Multiple discovered scopes
+may be listed, but one control session owns one mount endpoint. Concurrent
+mounts require separate named service instances and unique local ports rather
+than multiplexing independent AUX buses through one relay.
+
+Expose these profiles to clients as a discovery-backed selector model. The
+operator-facing popup should present friendly telescope name, adapter/transport,
+connection path and live availability while keeping IP addresses and ports in
+an Advanced view. Profile candidates include Gen-1 infrastructure Bridge,
+supported direct/access-point routing, modern Celestron Wi-Fi direct or
+infrastructure operation, and future USB/AUX or ESP32 bridge transports.
+
 Historical plan recorded 2026-11-16 from the operator's development direction. This is planned
 work, not a claim of current ESP32/ESP8266 or modern-module support.
 

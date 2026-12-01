@@ -550,7 +550,10 @@ class UnifiedReadTests(BackgroundReadTests):
         b.forward_client(motor_packet(16, 1))
         b.background_read_tick(__import__('time').monotonic())
         self.assertEqual(b.upstream.sendall.call_count, 2)
-        self.assertEqual(b.upstream.sendall.call_args_list[1].args[0], motor_packet(17, 1))
+        # `_Call.args` is unavailable on Buster's older unittest.mock; tuple
+        # indexing is portable across the supported Python versions.
+        self.assertEqual(b.upstream.sendall.call_args_list[1][0][0],
+                         motor_packet(17, 1))
 
 
 class LocalJogRecoveryTests(unittest.TestCase):
