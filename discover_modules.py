@@ -203,7 +203,12 @@ def identify(host, port=2000, recorder=None, socket_factory=socket.create_connec
         lease.release()
 
 
-def scan_modules(port=2000, callback=lambda event: None, timeout=60, mode=None):
+def recommended_profile(module):
+    return {'software_proxy': 'Controller proxy (diagnostic)', 'modern_simulator': 'Celestron module',
+            'modern_module': 'Celestron module', 'physical_wifly': 'SkyQLink'}.get(module.get('endpoint_kind'))
+
+
+def scan_modules(port=2000, callback=lambda event: None, timeout=60, mode=None, all_modules=False):
     """Search supported attached LANs within a period and identify replies without changing settings."""
     started = time.monotonic()
     deadline = started + timeout
@@ -271,16 +276,16 @@ def scan_modules(port=2000, callback=lambda event: None, timeout=60, mode=None):
                 callback({'event': 'scan_progress', 'message': 'Retrying RN-171 candidates after a short connection pause…'})
                 time.sleep(.5)
                 found = [item for item in executor.map(probe, preferred) if item]
-            if not found:
+            if not found or all_modules:
                 callback({'event': 'scan_progress', 'message': f'Checking other cached LAN neighbors on TCP {port}…'})
-                found = [item for item in executor.map(probe, [h for h in cached if h not in preferred]) if item]
-            if not found:
+                found.extend(item for item in executor.map(probe, [h for h in cached if h not in preferred]) if item)
+            if not found or all_modules:
                 callback({'event': 'scan_progress', 'message': f'Checking the remaining LAN addresses on TCP {port}…'})
-                found = [item for item in executor.map(probe, [h for h in hosts if h not in cached and h not in preferred]) if item]
+                found.extend(item for item in executor.map(probe, [h for h in hosts if h not in cached and h not in preferred]) if item)
         # Existing discovery prioritizes physical adapters and may finish early.
         # Also check remaining infrastructure hosts for software proxies using
         # management only, so a physical match cannot hide a running proxy.
-        if found and mode != 'direct':
+        if found and not all_modules and mode != 'direct':
             seen = {m['ip'] for m in found}
             def proxy_only(address):
                 if time.monotonic() >= deadline:

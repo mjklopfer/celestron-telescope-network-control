@@ -1,3 +1,4 @@
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -29,6 +30,25 @@ class ProfileTests(unittest.TestCase):
                     profiles.select('missing')
             finally:
                 profiles.db.close()
+
+
+    def test_edit_active_endpoint_is_staged_and_retry_preserves_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            profiles = Profiles(Path(directory) / 'profiles.sqlite')
+            with closing(profiles.db):
+                old = profiles.active()
+                profiles.save('Second endpoint', '192.168.1.54', 2001, 'direct-aux', key=old['id'])
+                self.assertEqual(profiles.active(), old)
+                self.assertEqual(profiles.list()[0]['pending']['port'], 2001)
+                with patch('connection_profiles.subprocess.run', side_effect=[None, None, OSError(), None]):
+                    with self.assertRaises(OSError):
+                        apply_profile(profiles, old['id'])
+                self.assertEqual(profiles.active(), old)
+                with patch('connection_profiles.subprocess.run'):
+                    apply_profile(profiles, old['id'])
+                self.assertEqual(profiles.active()['host'], '192.168.1.54')
+                self.assertEqual(profiles.active()['id'], old['id'])
+                self.assertNotIn('pending', profiles.list()[0])
 
 
 class BridgePollingTests(unittest.TestCase):

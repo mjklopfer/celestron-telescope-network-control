@@ -2465,9 +2465,8 @@ class SetupApp(ttk.Frame):
     def recommend_module_profile(self):
         index = self.module_box.current()
         if 0 <= index < len(self.discovered):
-            kind = self.discovered[index].get('endpoint_kind')
-            profile = {'software_proxy': 'Controller proxy (diagnostic)', 'modern_simulator': 'Celestron module',
-                       'modern_module': 'Celestron module', 'physical_wifly': 'SkyQLink'}.get(kind)
+            from discover_modules import recommended_profile
+            profile = recommended_profile(self.discovered[index])
             self.recommended_profile.set(profile or '')
             self.recommended_index = index
             self.selection_pending = True
