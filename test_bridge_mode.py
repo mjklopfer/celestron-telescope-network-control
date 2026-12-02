@@ -102,6 +102,24 @@ class BridgeTests(unittest.TestCase):
     def test_upstream_bounds_unacknowledged_tcp_data(self):
         self.assertEqual(self.bridge.upstream.getsockopt(socket.IPPROTO_TCP, socket.TCP_USER_TIMEOUT), 30_000)
 
+    def test_fast_to_slow_goto_same_endpoint_reaches_both_axes(self):
+        # External client wire frames; the Bridge's local jog builder has a
+        # separate allowlist and does not originate GoTo commands.
+        expected = [bytes.fromhex(s) for s in (
+            '3b 06 20 10 02 00 01 10 b7', '3b 06 20 11 02 00 01 11 b5',
+            '3b 06 20 10 17 00 01 10 a2', '3b 06 20 11 17 00 01 11 a0')]
+        with self.connect(self.bridge.listen_port) as client:
+            client.sendall(b''.join(expected))
+            parser = FrameParser()
+            replies = []
+            while len(replies) < len(expected):
+                data = client.recv(256)
+                self.assertTrue(data)
+                replies.extend(parser.feed(data))
+            self.assertEqual([(f[2], f[4]) for f in replies],
+                             [(f[3], f[4]) for f in expected])
+            self.assertEqual([f for f in self.frames if f[4] in (0x02, 0x17)], expected)
+
     def test_native_aux_transport(self):
         self.assertIsNone(self.bridge.udp)
         self.assertEqual(len(self.bridge.listeners), 1)

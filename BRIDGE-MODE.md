@@ -39,6 +39,16 @@ infrastructure Wi-Fi settings, then disconnected/closed before the control app
 connects to the telescope's own assigned IP. See the README's provisioning-only
 workflow; compatibility depends on the application version and configuration.
 
+### Optical tracking command diagnosis
+
+The optical dashboard chooses the finite motor endpoint and GoTo command. The
+Bridge relays fast GoTo (0x02) and slow GoTo (0x17) in the order received,
+including a change of command for the same endpoint. In the packet log, compare
+the outbound request, the mount reply, and subsequent position replies for
+each axis. A GoTo acknowledgement confirms receipt. Encoder counts show mount
+movement, and the dashboard centroid shows whether that movement centered the
+selected feature. A live link can coexist with a stationary axis.
+
 ## When to use the bridge
 
 Compatible phone and PC control applications can connect to the original adapter's
