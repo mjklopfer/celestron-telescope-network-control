@@ -52,6 +52,7 @@ class PersistentBridgeService:
         self.retry_count = 0
         self.upstream_state = 'starting'
         self.last_error = None
+        self.last_stop_error = None
         self.last_transition_utc = self._utc()
         self.next_retry_monotonic = None
 
@@ -73,7 +74,10 @@ class PersistentBridgeService:
             self._set_state('connecting', self.last_error)
         elif kind == 'bridge_ready':
             self._set_state('connected')
-        elif kind == 'bridge_error':
+        elif kind == 'bridge_error' and event.get('phase') == 'stop_delivery':
+            with self.lock:
+                self.last_stop_error = event['message']
+        elif kind == 'bridge_error' and event.get('phase', 'upstream') == 'upstream':
             self._set_state('unreachable', event.get('message') or 'Unknown upstream error')
         self.callback(event)
 
@@ -99,7 +103,7 @@ class PersistentBridgeService:
     def identity(self):
         with self.lock:
             bridge = self.bridge
-            ready = bool(bridge and bridge.ready.is_set() and
+            ready = bool(self.upstream_state == 'connected' and bridge and bridge.ready.is_set() and
                          bridge.thread and bridge.thread.is_alive())
             retry_seconds = (max(0.0, self.next_retry_monotonic - time.monotonic())
                              if self.next_retry_monotonic is not None else None)
@@ -123,6 +127,7 @@ class PersistentBridgeService:
                 'upstream_host': self.host,
                 'upstream_port': self.port,
                 'last_upstream_error': self.last_error,
+                'last_unconfirmed_stop_error': self.last_stop_error,
                 'retry_count': self.retry_count,
                 'next_retry_seconds': retry_seconds,
                 'last_transition_utc': self.last_transition_utc,

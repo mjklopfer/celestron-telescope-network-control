@@ -1,5 +1,17 @@
 # Validation and remaining checks
 
+## 2026-12-02 supervised recovery from a silent TCP session
+
+`test_bridge_service.PersistentBridgeServiceTests.test_acknowledged_socket_with_silent_encoders_reconnects`
+runs the production relay and supervisor against a loopback telescope. After
+startup, the first TCP session consumes position requests without replying.
+The test uses the production silence deadline, reads status over the same
+management connection throughout recovery, and checks fresh, distinct counts
+from both axes on the second connection. It also checks the outbound commands
+for unexpected motion. A separate regression checks that a failed Stop or
+report write preserves the original upstream diagnosis. These are simulated
+faults. A sustained physical tracking run with forced outages remains open.
+
 ## 2026-11-16 UI clarity and profile release
 
 - Windows full regression: **142 tests passed**. The first run found an obsolete label assertion; the assertion was corrected to check explicit address/blank-field guidance and the full suite passed.

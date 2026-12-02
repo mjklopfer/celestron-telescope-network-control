@@ -514,7 +514,7 @@ class Bridge:
                 self.report['stop_attempts'].append({'axis': axis, 'sent': False, 'error': str(error)})
                 message = f'{AXES[axis]} Stop delivery unconfirmed: {error}'
                 self.report['errors'].append(message)
-                self.emit('bridge_error', message=message)
+                self.emit('bridge_error', phase='stop_delivery', message=message)
         self.emit('bridge_status', message='Stop attempted on both axes; encoder verification is separate.')
 
     def close_client(self, reason="control app closed the socket or a socket error occurred"):
@@ -719,7 +719,7 @@ class Bridge:
                 message = (f'Telescope {self.host}:{self.port} closed or refused the connection ({error}). '
                            'Disconnect any control apps from the original adapter (for example SkySafari, SkyPortal or CPWI). '
                            'Start Bridge first, then connect the control app to this computer in Access Point mode. '
-                           'If it still fails with other clients disconnected, the adapter may need a power-cycle.')
+                           'If retries continue, use module discovery to verify the active endpoint.')
             self.report['errors'].append(message)
             self.emit('bridge_error', message=message)
         finally:
@@ -770,7 +770,7 @@ class Bridge:
                 try:
                     self.recorder.finish(self.report)
                 except Exception as error:
-                    self.callback({'event': 'bridge_error', 'message': f'Cannot save bridge report: {error}'})
+                    self.callback({'event': 'bridge_error', 'phase': 'report', 'message': f'Cannot save bridge report: {error}'})
             self.callback({'event': 'bridge_off', 'log_directory': directory,
                            'stop_replies': self.report.get('cleanup_stop_replies', {})})
 

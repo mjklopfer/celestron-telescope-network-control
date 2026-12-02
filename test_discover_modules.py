@@ -79,7 +79,7 @@ class ModuleDiscoveryTests(unittest.TestCase):
              patch('discover_modules.identify', return_value=found) as probe:
             result = scan_modules()
         self.assertEqual(result['matches'][0]['ip'], '192.168.1.99')
-        self.assertEqual(probe.call_args.args[:2], ('192.168.1.99', 2000))
+        self.assertEqual(probe.call_args[0][:2], ('192.168.1.99', 2000))
 
     def test_rn171_vendor_prefix_is_tried_before_other_neighbors(self):
         lans = [('en0', '192.168.1.20', ipaddress.ip_network('192.168.1.0/24'))]
@@ -93,8 +93,8 @@ class ModuleDiscoveryTests(unittest.TestCase):
             result = scan_modules()
         self.assertEqual(result['vendor_hint_candidates'], ['192.168.1.42'])
         probe.assert_called_once()
-        self.assertEqual(probe.call_args.args[:2], ('192.168.1.42', 2000))
-        self.assertTrue(probe.call_args.kwargs['rn171_hint'])
+        self.assertEqual(probe.call_args[0][:2], ('192.168.1.42', 2000))
+        self.assertTrue(probe.call_args[1]['rn171_hint'])
 
     def test_direct_network_only_probes_known_endpoint_not_public_subnet(self):
         lans = [('en1', '1.2.3.10', ipaddress.ip_network('1.2.3.0/24'))]
@@ -104,9 +104,9 @@ class ModuleDiscoveryTests(unittest.TestCase):
              patch('discover_modules.identify', return_value=None) as probe:
             scan_modules()
         self.assertEqual(probe.call_count, 2)
-        self.assertEqual(probe.call_args.args[:2], ('1.2.3.4', 2000))
-        self.assertTrue(probe.call_args.kwargs['rn171_hint'])
-        self.assertGreater(probe.call_args.kwargs['connect_timeout'], 2.5)
+        self.assertEqual(probe.call_args[0][:2], ('1.2.3.4', 2000))
+        self.assertTrue(probe.call_args[1]['rn171_hint'])
+        self.assertGreater(probe.call_args[1]['connect_timeout'], 2.5)
 
     def test_transient_rn171_failure_is_retried(self):
         lans = [('en0', '192.168.1.20', ipaddress.ip_network('192.168.1.0/24'))]
@@ -131,7 +131,7 @@ class ModuleDiscoveryTests(unittest.TestCase):
             report = scan_modules(mode='direct')
         self.assertEqual(report['matches'], [found])
         self.assertEqual(report['networks_checked'], ['1.2.3.0/24'])
-        self.assertTrue(all(call.args[0] == '1.2.3.4' for call in probe.call_args_list))
+        self.assertTrue(all(call[0][0] == '1.2.3.4' for call in probe.call_args_list))
 
     def test_direct_mode_reports_missing_telescope_interface(self):
         lans = [('house', '192.168.1.20', ipaddress.ip_network('192.168.1.0/24'))]
@@ -175,7 +175,7 @@ class ProxyDiscoveryTests(unittest.TestCase):
         self.assertEqual(result['endpoint_kind'], 'software_proxy')
         self.assertFalse(result['motors_verified'])
         self.assertFalse(result['adapter_verified'])
-        self.assertEqual([c.args[0] for c in sock.sendall.call_args_list],
+        self.assertEqual([c[0][0] for c in sock.sendall.call_args_list],
                          [b'version\n', b'get cosmos.proxy\n'])
         sock.close.assert_called_once()
 

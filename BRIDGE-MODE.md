@@ -21,6 +21,14 @@ client; a transport failure can still close the bridge. See the
 [user guide](docs/USER-GUIDE.md#record-motor-positions-and-optional-idle-heartbeat)
 for intervals, controls, recording/export and limitations.
 
+The Pi launcher enables the shared idle heartbeat at a two-second interval.
+The persistent supervisor keeps management on port 3000 available while it
+reopens a failed upstream connection. Repeated unanswered position requests on
+both axes for 30 seconds trigger that retry even when TCP acknowledges writes.
+During recovery, `get cosmos.proxy` reports the upstream error and retains the
+most recent unconfirmed Stop delivery separately. A fresh connection must
+return both encoder positions before the motor-data listener opens.
+
 The proxy emulates selected later-generation Celestron module discovery and
 limited management behavior, then forwards native AUX traffic to the original
 Version 1 adapter. It is not a complete newer-module firmware replacement.

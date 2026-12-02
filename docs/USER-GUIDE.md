@@ -823,6 +823,10 @@ These two options share one scheduler and one telescope connection:
   Communication in either direction or a scheduled position read resets the quiet
   timer. This does not send duplicate requests alongside position recording.
 
+The defaults above apply to the standalone desktop Bridge. The Pi service
+starts with the same heartbeat enabled at two seconds and supports per-profile
+settings. Its supervised recovery is described in [Bridge mode](../BRIDGE-MODE.md).
+
 Both controls apply with or without a connected control application. There is no
 separate automatic one-second polling loop or three-missed-polls bridge shutdown.
 Both unchecked means no optional position queries; received replies are still
