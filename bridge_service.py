@@ -226,7 +226,7 @@ class PersistentBridgeService:
                     self.host, self.port, callback=self._bridge_event,
                     bind_host=self.bind_host, listen_port=self.listen_port,
                     # The supervisor owns the stable external management port.
-                    management_port=0, native_aux=self.transport == 'direct-aux',
+                    management_port=0, recover_silent_upstream=True, native_aux=self.transport == 'direct-aux',
                     **self.polling)
                 with self.lock:
                     self.bridge = bridge

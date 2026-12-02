@@ -41,7 +41,7 @@ class Bridge:
     def __init__(self, host, port=2000, callback=lambda event: None, bind_host='',
                  listen_port=2000, management_port=3000, advertise=True, allow_direct_upstream=False,
                  socket_factory=socket.create_connection, heartbeat_enabled=False,
-                 heartbeat_interval=5.0, monitor_enabled=False, monitor_interval=1.0, native_aux=False):
+                 heartbeat_interval=5.0, monitor_enabled=False, monitor_interval=1.0, native_aux=False, recover_silent_upstream=False):
         """Initialize Bridge state; external work starts only in the corresponding operation."""
         self.host, self.port = validate_endpoint(host, port)
         address = ipaddress.ip_address(self.host)
@@ -100,6 +100,8 @@ class Bridge:
         self.last_mount_activity = 0.0
         self.last_background_query = 0.0
         self.background_pending = {}
+        self.recover_silent_upstream = recover_silent_upstream
+        self.missed_position_span = {}
         self.position_request_context = {}
         self.configure_background_reads(heartbeat_enabled, heartbeat_interval, monitor_enabled, monitor_interval)
         self.origins, self.firmware = {}, {}
@@ -390,6 +392,15 @@ class Bridge:
         for axis, deadline in list(self.background_pending.items()):
             if now >= deadline:
                 del self.background_pending[axis]
+                if self.recover_silent_upstream:
+                    first, last = self.missed_position_span.get(axis, (now, now))
+                    # Quiet periods with no scheduled reads cannot establish a failed path.
+                    first = now if now - last > 6. else first
+                    self.missed_position_span[axis] = (first, now)
+                    if all(a in self.missed_position_span
+                           and now - self.missed_position_span[a][1] <= 6.
+                           and now - self.missed_position_span[a][0] >= 30. for a in AXES):
+                        raise ConnectionError('No replies to repeated encoder reads on either axis for 30 seconds; reopening upstream connection')
                 self.emit('bridge_background_read', message=f'{AXES[axis]} position query received no reply within 2 seconds; sample missing.')
         if self.client_parser.buffer:
             return
@@ -466,6 +477,7 @@ class Bridge:
             if frame[4] == 0xfe:
                 self.firmware[axis] = version(data)
             if frame[4] == 1 and len(data) == 3:
+                self.missed_position_span.clear()
                 self.background_pending.pop(axis, None)
                 self.local_feedback[axis] = time.monotonic()
                 self.latest_positions[axis] = {'encoder': int.from_bytes(data, 'big'), 'angle': angle(int.from_bytes(data, 'big')), 'observed_monotonic': self.local_feedback[axis]}

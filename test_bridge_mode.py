@@ -483,6 +483,27 @@ class BackgroundReadTests(unittest.TestCase):
         self.bridge.last_client_activity = 100
         self.bridge.last_background_query = 100
 
+    def test_supervisor_reopens_only_on_sustained_unanswered_reads_from_both_axes(self):
+        b = self.bridge
+        b.recover_silent_upstream = True
+        for now in range(100, 140, 2):
+            b.background_pending[16] = now
+            b.background_read_tick(now)
+        # No new reads during the quiet interval. An old miss cannot count toward recovery.
+        for now in range(200, 230, 2):
+            b.background_pending = {16: now, 17: now}
+            b.background_read_tick(now)
+        # A real reply from either motor clears the entire two-axis outage history.
+        body = bytes([6, 17, 0x20, 1, 0, 0, 1])
+        b.observe(bytes([0x3b]) + body + bytes([-sum(body) & 255]), 'mount')
+        self.assertFalse(b.missed_position_span)
+        for now in range(230, 260, 2):
+            b.background_pending = {16: now, 17: now}
+            b.background_read_tick(now)
+        b.background_pending = {16: 260, 17: 260}
+        with self.assertRaisesRegex(ConnectionError, 'reopening upstream'):
+            b.background_read_tick(260)
+
     def test_disabled_default_and_quiet_interval_suppression(self):
         b = self.bridge
         b.background_read_tick(110)
