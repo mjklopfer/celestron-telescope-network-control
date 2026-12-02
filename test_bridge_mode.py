@@ -30,6 +30,7 @@ class BridgeTests(unittest.TestCase):
         self.server.start()
         self.bridge = Bridge('192.0.2.231', 2000, self.events.put, bind_host='127.0.0.1',
                              listen_port=0, management_port=0, advertise=False,
+                             native_aux=self._testMethodName == "test_native_aux_transport",
                              socket_factory=lambda address, timeout: socket.create_connection(self.listener.getsockname(), timeout))
         self.bridge.start()
         self.wait('bridge_ready')
@@ -96,6 +97,19 @@ class BridgeTests(unittest.TestCase):
 
     def connect(self, port):
         return socket.create_connection(('127.0.0.1', port), 2)
+
+    def test_native_aux_transport(self):
+        self.assertIsNone(self.bridge.udp)
+        self.assertEqual(len(self.bridge.listeners), 1)
+        with self.connect(self.bridge.listen_port) as client:
+            packet = motor_packet(17, 1)
+            client.sendall(packet)
+            parser = FrameParser()
+            replies = []
+            while not replies:
+                replies = list(parser.feed(client.recv(256)))
+            self.assertEqual(replies[0][2], 17)
+            self.assertEqual(int.from_bytes(replies[0][5:-1], 'big'), self.positions[17])
 
     def test_management_discovery_does_not_interrupt_connected_controller(self):
         from discover_modules import identify_proxy

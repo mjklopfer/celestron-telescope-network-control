@@ -28,25 +28,26 @@ class Bridge:
     def __init__(self, host, port=2000, callback=lambda event: None, bind_host='',
                  listen_port=2000, management_port=3000, advertise=True, allow_direct_upstream=False,
                  socket_factory=socket.create_connection, heartbeat_enabled=False,
-                 heartbeat_interval=5.0, monitor_enabled=False, monitor_interval=1.0):
+                 heartbeat_interval=5.0, monitor_enabled=False, monitor_interval=1.0, native_aux=False):
         """Initialize Bridge state; external work starts only in the corresponding operation."""
         self.host, self.port = validate_endpoint(host, port)
         address = ipaddress.ip_address(self.host)
         direct = address in ipaddress.ip_network('1.2.3.0/24')
-        if direct and (not allow_direct_upstream or not bind_host):
+        if direct and not native_aux and (not allow_direct_upstream or not bind_host):
             raise ValueError('Direct telescope link requires two-interface mode and an explicit computer router-LAN IP')
         if address.version != 4 or (not address.is_private and not direct):
             raise ValueError('Bridge requires an infrastructure/private IPv4 telescope address')
         self.bind_host = bind_host or route_source_address(self.host, self.port)
-        if direct and ipaddress.ip_address(self.bind_host) in ipaddress.ip_network('1.2.3.0/24'):
+        if direct and not native_aux and ipaddress.ip_address(self.bind_host) in ipaddress.ip_network('1.2.3.0/24'):
             raise ValueError('Phone-facing bridge address must be on a separate router LAN, not SkyQLink')
         bind_address = ipaddress.ip_address(self.bind_host)
-        if bind_address.version != 4 or not bind_address.is_private or bind_address.is_unspecified or bind_address.is_multicast:
+        if bind_address.version != 4 or (not bind_address.is_private and not (native_aux and direct and bind_address in ipaddress.ip_network('1.2.3.0/24'))) or bind_address.is_unspecified or bind_address.is_multicast:
             raise ValueError('Select a specific local IPv4 address for the bridge')
         if (self.bind_host, listen_port) == (self.host, self.port):
             raise ValueError('Bridge listener and telescope endpoint must differ')
         self.listen_port, self.management_port = listen_port, management_port
-        self.advertise = advertise
+        self.native_aux = native_aux
+        self.advertise = advertise and not native_aux
         self.callback = callback
         self.socket_factory = socket_factory
         self.stopping = threading.Event()
@@ -561,8 +562,9 @@ class Bridge:
                       log_directory=str(self.recorder.directory))
             self.lease.acquire()
             check_direct_route(self.host)
-            management_server = self.listen(self.management_port)
-            self.management_port = management_server.getsockname()[1]
+            if not self.native_aux:
+                management_server = self.listen(self.management_port)
+                self.management_port = management_server.getsockname()[1]
             self.upstream = self.socket_factory((self.host, self.port), 3)
             self.upstream.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             self.upstream.settimeout(.1)

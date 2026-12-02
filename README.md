@@ -289,3 +289,17 @@ heartbeat enabled, the confirmation window is its applied interval plus three
 seconds for the reply; without heartbeat it is 60 seconds. Silence makes the
 indicator orange; a terminal bridge failure makes it red. Outgoing commands and
 echoes of this app's requests do not confirm the link.
+
+
+### Native AUX over Wi-Fi
+
+On a Pi with a modern module that exposes AUX over TCP, set
+`CELESTRON_TRANSPORT=direct-aux`, `CELESTRON_TELESCOPE_HOST` and optionally
+`CELESTRON_TELESCOPE_PORT` in the Bridge service environment and restart the
+service. The control app owns the telescope socket, forwards AUX packets,
+monitors both axes and exposes its normal management endpoint. This mode omits
+SkyQLink discovery broadcasts and the relay's WiFly emulation listener.
+`get cosmos.proxy` reports the transport and upstream endpoint. The default
+`legacy-wifly` retains discovery for existing installations. Each service
+manages one telescope endpoint. Native operation has a loopback integration
+test; a run on a physical modern Wi-Fi module is pending.

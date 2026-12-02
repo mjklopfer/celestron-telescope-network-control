@@ -23,7 +23,10 @@ class PersistentBridgeService:
     def __init__(self, host, port=2000, *, bind_host, listen_port=2000,
                  management_port=3000, retry_interval=2.0,
                  heartbeat_enabled=True, heartbeat_interval=5.0,
-                 bridge_factory=Bridge, callback=lambda event: print(event, flush=True)):
+                 transport='legacy-wifly', bridge_factory=Bridge, callback=lambda event: print(event, flush=True)):
+        if transport not in ('legacy-wifly', 'direct-aux'):
+            raise ValueError('Unknown telescope transport')
+        self.transport = transport
         self.host = host
         self.port = int(port)
         self.bind_host = bind_host
@@ -80,6 +83,7 @@ class PersistentBridgeService:
                 'role': 'software_proxy',
                 'physical_module': False,
                 'bridge_process': 'live',
+                'transport': self.transport,
                 'version': IDENTITY,
                 'data_port': self.listen_port,
                 'management_port': self.management_port,
@@ -186,12 +190,12 @@ class PersistentBridgeService:
         try:
             while not self.stop_event.is_set():
                 self.retry_count += 1
-                self._set_state('connecting')
+                self._set_state('connecting', self.last_error)
                 bridge = self.bridge_factory(
                     self.host, self.port, callback=self._bridge_event,
                     bind_host=self.bind_host, listen_port=self.listen_port,
                     # The supervisor owns the stable external management port.
-                    management_port=0, advertise=True,
+                    management_port=0, native_aux=self.transport == 'direct-aux',
                     heartbeat_enabled=self.heartbeat_enabled,
                     heartbeat_interval=self.heartbeat_interval)
                 with self.lock:
@@ -218,6 +222,7 @@ class PersistentBridgeService:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--transport', choices=('legacy-wifly', 'direct-aux'), default='legacy-wifly')
     parser.add_argument('--host', required=True)
     parser.add_argument('--port', type=int, default=2000)
     parser.add_argument('--bind', required=True)
@@ -226,7 +231,7 @@ def main():
     parser.add_argument('--heartbeat-interval', type=float, default=5.0)
     args = parser.parse_args()
     service = PersistentBridgeService(
-        args.host, args.port, bind_host=args.bind,
+        args.host, args.port, bind_host=args.bind, transport=args.transport,
         retry_interval=args.retry_interval,
         heartbeat_enabled=args.heartbeat,
         heartbeat_interval=args.heartbeat_interval)

@@ -35,5 +35,5 @@ fi
 echo "Using stable Bridge LAN address $BIND_IP for telescope $TELESCOPE_HOST" >&2
 cd "$PROJECT_DIR"
 exec "$PROJECT_DIR/.venv/bin/python" -m bridge_service \
-    --host "$TELESCOPE_HOST" --port 2000 --bind "$BIND_IP" \
+    --transport "${CELESTRON_TRANSPORT:-legacy-wifly}" --host "$TELESCOPE_HOST" --port "${CELESTRON_TELESCOPE_PORT:-2000}" --bind "$BIND_IP" \
     --retry-interval 2 --heartbeat --heartbeat-interval 5
