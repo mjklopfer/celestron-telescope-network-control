@@ -9,6 +9,7 @@ and reports the exact upstream state to dashboard clients.
 import argparse
 import datetime as dt
 import json
+import os
 import signal
 import socket
 import threading
@@ -84,6 +85,7 @@ class PersistentBridgeService:
                 'physical_module': False,
                 'bridge_process': 'live',
                 'transport': self.transport,
+                'profile_id': os.getenv('CELESTRON_PROFILE_ID', 'installed'),
                 'version': IDENTITY,
                 'data_port': self.listen_port,
                 'management_port': self.management_port,

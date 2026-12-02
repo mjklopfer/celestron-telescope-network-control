@@ -303,3 +303,7 @@ SkyQLink discovery broadcasts and the relay's WiFly emulation listener.
 `legacy-wifly` retains discovery for existing installations. Each service
 manages one telescope endpoint. Native operation has a loopback integration
 test; a run on a physical modern Wi-Fi module is pending.
+
+## Selecting a telescope on the Pi
+
+The optical dashboard’s **Select telescope** menu uses this project’s `connection_profiles.py` helper for discovery, saved routes and switching. Both Pi services load the selected route at startup. `python3 connection_profiles.py list` reports the active ID and saved endpoints. The installed route uses the service environment. Additional named profiles use SQLite at `~/.cosmos90gt/connection-profiles.sqlite` (override with `CELESTRON_PROFILE_DB`). Supported route choices are `legacy-wifly` and `direct-aux`. The real mount test covers the legacy route. A physical modern module is still needed for direct-mode acceptance.
