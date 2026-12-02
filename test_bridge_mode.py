@@ -98,6 +98,10 @@ class BridgeTests(unittest.TestCase):
     def connect(self, port):
         return socket.create_connection(('127.0.0.1', port), 2)
 
+    @unittest.skipUnless(hasattr(socket, 'TCP_USER_TIMEOUT'), 'requires TCP user timeout support')
+    def test_upstream_bounds_unacknowledged_tcp_data(self):
+        self.assertEqual(self.bridge.upstream.getsockopt(socket.IPPROTO_TCP, socket.TCP_USER_TIMEOUT), 30_000)
+
     def test_native_aux_transport(self):
         self.assertIsNone(self.bridge.udp)
         self.assertEqual(len(self.bridge.listeners), 1)

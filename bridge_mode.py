@@ -574,6 +574,14 @@ class Bridge:
                 self.management_port = management_server.getsockname()[1]
             self.upstream = self.socket_factory((self.host, self.port), 3)
             self.upstream.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            # Bound the lifetime of unacknowledged bytes on a broken Wi-Fi path.
+            # Idle connections and TCP-acknowledged reads awaiting AUX replies stay open.
+            user_timeout = getattr(socket, 'TCP_USER_TIMEOUT', None)
+            if user_timeout is not None:
+                try:
+                    self.upstream.setsockopt(socket.IPPROTO_TCP, user_timeout, 30_000)
+                except OSError as error:
+                    self.emit('bridge_status', message=f'Upstream TCP user timeout unavailable: {error}')
             self.upstream.settimeout(.1)
             end = time.monotonic() + .6
             while not self.stopping.is_set() and time.monotonic() < end:
