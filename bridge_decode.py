@@ -64,5 +64,6 @@ def describe_aux(frame):
     except (ValueError, IndexError, TypeError, KeyError):
         detail = 'Unexpected payload; interpretation unavailable'
     if data and not detail:
-        detail = f'payload {data.hex(" ").upper()} (meaning unverified)'
+        payload = " ".join(format(byte, "02X") for byte in data)
+        detail = f'payload {payload} (meaning unverified)'
     return label + name + (' reply' if reply else ' request/echo') + (': ' + detail if detail else '')

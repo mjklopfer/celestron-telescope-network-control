@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import sqlite3
 import subprocess
+import tempfile
 import uuid
 
 from setup_backend import validate_endpoint
@@ -20,6 +21,41 @@ def installed():
         raise ValueError('Unknown telescope transport')
     return dict(id='installed', name='Installed telescope', host=host, port=port,
                 transport=transport, mac=None)
+
+
+def polling_path(profile_id):
+    if profile_id != 'installed' and uuid.UUID(hex=profile_id).hex != profile_id:
+        raise ValueError('Unknown telescope profile ID')
+    database = Path(os.getenv('CELESTRON_PROFILE_DB', '~/.cosmos90gt/connection-profiles.sqlite')).expanduser()
+    return database.parent / ('bridge-polling-' + profile_id + '.json')
+
+
+def save_polling(profile_id, values):
+    from bridge_mode import background_read_settings
+    path = polling_path(profile_id)
+    if values is None:
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
+        return
+    required = set(background_read_settings())
+    if not isinstance(values, dict) or set(values) != required:
+        raise ValueError('Specify both polling switches and both intervals')
+    settings = background_read_settings(**values)
+    with tempfile.NamedTemporaryFile('w', dir=str(path.parent), delete=False) as out:
+        tmp = out.name
+        try:
+            json.dump(settings, out)
+        except BaseException:
+            out.close()
+            os.unlink(tmp)
+            raise
+    try:
+        os.replace(tmp, str(path))
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
 
 
 class Profiles:
@@ -90,7 +126,7 @@ def apply_profile(profiles, key):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('route', 'list', 'discover', 'save', 'apply'))
+    parser.add_argument('action', choices=('route', 'list', 'discover', 'save', 'apply', 'polling'))
     parser.add_argument('args', nargs='*')
     args = parser.parse_args()
     profiles = Profiles(os.getenv('CELESTRON_PROFILE_DB', '~/.cosmos90gt/connection-profiles.sqlite'))
@@ -100,6 +136,11 @@ def main():
             print(active['id'], active['host'], active['port'], active['transport'])
         elif args.action == 'apply':
             apply_profile(profiles, *args.args)
+        elif args.action == 'polling':
+            key, payload = args.args
+            if key != active['id'] or active['transport'] != 'legacy-wifly':
+                raise ValueError('Select the active legacy WiFly telescope to adjust its polling')
+            save_polling(key, json.loads(payload))
         elif args.action == 'save':
             profiles.save(*args.args)
         elif args.action == 'discover':

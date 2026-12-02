@@ -24,6 +24,19 @@ IDENTITY = 'COSMOSBridge-AMW007-0.1.0.0, Python proxy'
 
 
 
+def background_read_settings(heartbeat_enabled=False, heartbeat_interval=5., monitor_enabled=False, monitor_interval=1.):
+    """Validate settings shared by the desktop Bridge and its Pi service."""
+    if not isinstance(heartbeat_enabled, bool) or not isinstance(monitor_enabled, bool):
+        raise ValueError('Choose an on/off value for each polling option.')
+    heartbeat_interval, monitor_interval = float(heartbeat_interval), float(monitor_interval)
+    if not math.isfinite(heartbeat_interval) or not 1 <= heartbeat_interval <= 300:
+        raise ValueError('Heartbeat interval must be 1–300 seconds.')
+    if not math.isfinite(monitor_interval) or not .2 <= monitor_interval <= 300:
+        raise ValueError('Position recording interval must be 0.2–300 seconds.')
+    return dict(heartbeat_enabled=heartbeat_enabled, heartbeat_interval=heartbeat_interval,
+                monitor_enabled=monitor_enabled, monitor_interval=monitor_interval)
+
+
 class Bridge:
     def __init__(self, host, port=2000, callback=lambda event: None, bind_host='',
                  listen_port=2000, management_port=3000, advertise=True, allow_direct_upstream=False,
@@ -352,19 +365,13 @@ class Bridge:
     def configure_background_reads(self, heartbeat_enabled=False, heartbeat_interval=5.0,
                                    monitor_enabled=False, monitor_interval=1.0):
         """Configure optional read-only traffic; no socket writes from UI/API callers."""
-        heartbeat_interval, monitor_interval = float(heartbeat_interval), float(monitor_interval)
-        if not math.isfinite(heartbeat_interval) or not 1 <= heartbeat_interval <= 300:
-            raise ValueError('Heartbeat interval must be 1–300 seconds.')
-        if not math.isfinite(monitor_interval) or not .2 <= monitor_interval <= 300:
-            raise ValueError('Position recording interval must be 0.2–300 seconds.')
+        settings = background_read_settings(heartbeat_enabled, heartbeat_interval, monitor_enabled, monitor_interval)
         with self.local_lock:
-            self.heartbeat_enabled = bool(heartbeat_enabled)
-            self.heartbeat_interval = heartbeat_interval
-            self.monitor_enabled = bool(monitor_enabled)
-            self.monitor_interval = monitor_interval
+            self.heartbeat_enabled = settings['heartbeat_enabled']
+            self.heartbeat_interval = settings['heartbeat_interval']
+            self.monitor_enabled = settings['monitor_enabled']
+            self.monitor_interval = settings['monitor_interval']
         if hasattr(self, 'report'):
-            settings = dict(heartbeat_enabled=self.heartbeat_enabled, heartbeat_interval=self.heartbeat_interval,
-                            monitor_enabled=self.monitor_enabled, monitor_interval=self.monitor_interval)
             self.report['background_reads'] = settings
             self.emit('bridge_background_config', **settings)
 

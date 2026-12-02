@@ -15,7 +15,8 @@ import socket
 import threading
 import time
 
-from bridge_mode import Bridge, IDENTITY
+from bridge_mode import Bridge, IDENTITY, background_read_settings
+from connection_profiles import polling_path
 
 
 class PersistentBridgeService:
@@ -24,7 +25,7 @@ class PersistentBridgeService:
     def __init__(self, host, port=2000, *, bind_host, listen_port=2000,
                  management_port=3000, retry_interval=2.0,
                  heartbeat_enabled=True, heartbeat_interval=5.0,
-                 transport='legacy-wifly', bridge_factory=Bridge, callback=lambda event: print(event, flush=True)):
+                 transport='legacy-wifly', polling_file=None, bridge_factory=Bridge, callback=lambda event: print(event, flush=True)):
         if transport not in ('legacy-wifly', 'direct-aux'):
             raise ValueError('Unknown telescope transport')
         self.transport = transport
@@ -36,6 +37,11 @@ class PersistentBridgeService:
         self.retry_interval = max(.2, float(retry_interval))
         self.heartbeat_enabled = bool(heartbeat_enabled)
         self.heartbeat_interval = float(heartbeat_interval)
+        self.polling_defaults = background_read_settings(self.heartbeat_enabled, self.heartbeat_interval)
+        self.polling = dict(self.polling_defaults)
+        self.polling_file = polling_file
+        self.polling_stamp = None
+        self.polling_error = None
         self.bridge_factory = bridge_factory
         self.callback = callback
         self.stop_event = threading.Event()
@@ -71,6 +77,25 @@ class PersistentBridgeService:
             self._set_state('unreachable', event.get('message') or 'Unknown upstream error')
         self.callback(event)
 
+    def refresh_polling(self, bridge=None):
+        if self.polling_file is None or self.transport != 'legacy-wifly':
+            return
+        try:
+            try:
+                stat = self.polling_file.stat()
+                stamp = (stat.st_ino, stat.st_mtime_ns)
+            except FileNotFoundError:
+                stamp = None
+            if self.polling_stamp == stamp and not self.polling_error:
+                return
+            settings = (background_read_settings(**json.loads(self.polling_file.read_text()))
+                        if stamp is not None else dict(self.polling_defaults))
+            if bridge is not None:
+                bridge.configure_background_reads(**settings)
+            self.polling, self.polling_stamp, self.polling_error = settings, stamp, None
+        except (OSError, ValueError, TypeError) as error:
+            self.polling_error = str(error)
+
     def identity(self):
         with self.lock:
             bridge = self.bridge
@@ -90,6 +115,9 @@ class PersistentBridgeService:
                 'data_port': self.listen_port,
                 'management_port': self.management_port,
                 'ready': ready,
+                'background_reads': dict(self.polling),
+                'background_read_defaults': dict(self.polling_defaults),
+                'background_read_error': self.polling_error,
                 'upstream_state': 'connected' if ready else self.upstream_state,
                 'upstream_endpoint': f'{self.host}:{self.port}',
                 'upstream_host': self.host,
@@ -193,18 +221,19 @@ class PersistentBridgeService:
             while not self.stop_event.is_set():
                 self.retry_count += 1
                 self._set_state('connecting', self.last_error)
+                self.refresh_polling()
                 bridge = self.bridge_factory(
                     self.host, self.port, callback=self._bridge_event,
                     bind_host=self.bind_host, listen_port=self.listen_port,
                     # The supervisor owns the stable external management port.
                     management_port=0, native_aux=self.transport == 'direct-aux',
-                    heartbeat_enabled=self.heartbeat_enabled,
-                    heartbeat_interval=self.heartbeat_interval)
+                    **self.polling)
                 with self.lock:
                     self.bridge = bridge
                 bridge.start()
                 while bridge.thread.is_alive() and not self.stop_event.is_set():
                     bridge.thread.join(.2)
+                    self.refresh_polling(bridge)
                 if self.stop_event.is_set():
                     bridge.stop()
                     bridge.thread.join(3)
@@ -234,6 +263,7 @@ def main():
     args = parser.parse_args()
     service = PersistentBridgeService(
         args.host, args.port, bind_host=args.bind, transport=args.transport,
+        polling_file=polling_path(os.getenv('CELESTRON_PROFILE_ID', 'installed')),
         retry_interval=args.retry_interval,
         heartbeat_enabled=args.heartbeat,
         heartbeat_interval=args.heartbeat_interval)

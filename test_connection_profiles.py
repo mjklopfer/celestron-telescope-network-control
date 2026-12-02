@@ -3,7 +3,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from connection_profiles import Profiles, apply_profile
+from connection_profiles import Profiles, apply_profile, polling_path, save_polling
+from bridge_service import PersistentBridgeService
+from bridge_mode import Bridge
 
 
 class ProfileTests(unittest.TestCase):
@@ -27,3 +29,29 @@ class ProfileTests(unittest.TestCase):
                     profiles.select('missing')
             finally:
                 profiles.db.close()
+
+
+class BridgePollingTests(unittest.TestCase):
+    def test_live_apply_persistence_and_restore_use_bridge_defaults(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict('os.environ', {
+                'CELESTRON_PROFILE_DB': str(Path(directory) / 'profiles.sqlite')}):
+            path = polling_path('installed')
+            service = PersistentBridgeService('127.0.0.1', bind_host='127.0.0.1', polling_file=path)
+            bridge = Bridge('192.0.2.231', bind_host='127.0.0.1', **service.polling)
+            settings = dict(heartbeat_enabled=True, heartbeat_interval=2.,
+                            monitor_enabled=True, monitor_interval=1.)
+            save_polling('installed', settings)
+            service.refresh_polling(bridge)
+            self.assertEqual(service.identity()['background_reads'], settings)
+            self.assertEqual(bridge.heartbeat_interval, 2.)
+            self.assertTrue(bridge.monitor_enabled)
+            cold = PersistentBridgeService('127.0.0.1', bind_host='127.0.0.1', polling_file=path)
+            cold.refresh_polling()
+            self.assertEqual(cold.polling, settings)
+            with self.assertRaises(ValueError):
+                save_polling('installed', dict(settings, heartbeat_interval=0))
+            save_polling('installed', None)
+            service.refresh_polling(bridge)
+            self.assertEqual(service.polling, service.polling_defaults)
+            self.assertEqual(bridge.heartbeat_interval, 5.)
+            self.assertFalse(bridge.monitor_enabled)
