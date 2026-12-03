@@ -1,7 +1,15 @@
 # Development roadmap
 
-Updated 2026-11-23. Priority: stable cross-platform control, including modest
+Updated 2026-12-03. Priority: stable cross-platform control, including modest
 Raspberry Pi systems, before additional interfaces or unattended tracking.
+
+## AUX opcode integration and hardware verification
+
+- [ ] Build a per-device coverage table from the [Bridge diagnostic coverage](DIAGNOSTIC-COVERAGE.md), [captured requests and replies](engineering/2026-11-17-skysafari-aux-observations.md), [Paquette AUX reference](https://paquettefamily.ca/nexstar/NexStar_AUX_Commands_10.pdf) and [INDI command definitions](https://github.com/indilib/indi-3rdparty/blob/master/indi-celestronaux/auxproto.h). For each row record device, firmware, destination, opcode, request and reply format, units, intended effect, evidence path and test result. Distinguish documented, observed, simulator-tested, hardware-verified, no reply and unresolved.
+- [ ] Cover motor identification and encoders, finite fast/slow GoTo, slew completion, fixed-rate jog and Stop, signed guide rates, directional backlash, GoTo approach, slew limits, cordwrap, PEC, leveling and index functions. Verify axis directions and rate scaling independently. Measure both-axis encoder onset and optical path during a finite diagonal, then compare a coordinated per-axis rate approach if supported.
+- [ ] Inventory hand-control identity, time, site, alignment and tracking functions by interface. Catalog GPS status/fix/date/time/location, RTC reads and writes, StarSense acquisition/solve/alignment operations, and focuser position/movement/limits against a matching physical module. Mark absent replies and unverified payloads explicitly. Coverage applies to the tested module and firmware.
+- [ ] Reconcile candidate opcode labels before exercising hardware. Motor `0x01` reads position, `0x02` and `0x17` are fast and slow GoTo, `0x04` sets the position register, `0x13` queries slew completion, and `0xFE` reads firmware. The working Bridge captures use source `0x20` with motor destinations `0x10` and `0x11`. Decode each command in its destination's namespace and distinguish hand-control serial commands from raw AUX frames.
+- [ ] Reuse captures and simulator fixtures first, including malformed or partial frames. For each physical trial record the precondition, actual reply and an independent observable result. For settings, save the original value, read back the change and restore it. For motion, compare the commanded direction and distance with the encoder and optical displacement. For leveling, indexing, alignment and accessory writes, identify the intended hardware operation before scheduling a supervised trial. Expose verified capabilities through Bridge profiles with links to the evidence.
 
 ## Immediate vision-stack follow-up from the 2026-11-23 live session
 

@@ -433,6 +433,19 @@ class Bridge:
         """
         self.last_client_activity = time.monotonic()
         frames = self.client_parser.feed(raw)
+        # A finite vector update consists of two complete AUX packets. Preserve
+        # their adjacency upstream when both arrived together. Never wait for
+        # another packet, and keep local-jog preemption on the normal path.
+        if (len(frames) == 2 and {frame[3] for frame in frames} == set(AXES)
+                and frames[0][4] == frames[1][4] and frames[0][4] in (0x02, 0x17)
+                and all(len(frame) == 9 and frame[2] == 0x20 for frame in frames)):
+            with self.local_lock:
+                if not (self.local_enabled or self.local_requested):
+                    pair = b''.join(frames)
+                    self.upstream.sendall(pair)
+                    self.report['bytes_to_mount'] += len(pair)
+                    self.observe(raw, 'client', frames=frames)
+                    return
         for frame in frames:
             axis, command = frame[3:5]
             stop = axis in AXES and command in (0x24, 0x25) and frame[5:-1] == b'\x00'

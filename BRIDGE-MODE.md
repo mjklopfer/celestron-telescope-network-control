@@ -49,6 +49,13 @@ each axis. A GoTo acknowledgement confirms receipt. Encoder counts show mount
 movement, and the dashboard centroid shows whether that movement centered the
 selected feature. A live link can coexist with a stationary axis.
 
+The dashboard sends the changed azimuth and elevation targets for one control
+update together in a single TCP write. When both complete GoTo frames arrive
+together and local jog control is inactive, the Bridge forwards them together.
+If TCP splits the pair, the Bridge forwards the first complete frame immediately.
+Each axis still has its own AUX address, checksum and reply. Measure mechanical
+start time from encoder changes and optical displacement.
+
 ## When to use the bridge
 
 Compatible phone and PC control applications can connect to the original adapter's
