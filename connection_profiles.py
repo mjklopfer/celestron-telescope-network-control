@@ -15,7 +15,7 @@ TRANSPORTS = ('legacy-wifly', 'direct-aux')
 
 def installed():
     host, port = validate_endpoint(os.getenv('CELESTRON_TELESCOPE_HOST', '192.168.1.231'),
-                                   os.getenv('CELESTRON_TELESCOPE_PORT', '2000'))
+                                   os.getenv('CELESTRON_TELESCOPE_PORT', '2000'), allow_loopback=True)
     transport = os.getenv('CELESTRON_TRANSPORT', 'legacy-wifly')
     if transport not in TRANSPORTS:
         raise ValueError('Unknown telescope transport')
@@ -104,7 +104,7 @@ class Profiles:
             self.db.execute('INSERT INTO profiles(name,host,port,transport,mac,id) VALUES (?,?,?,?,?,?)', args)
 
     def save(self, name, host, port, transport, mac=None, key=None):
-        host, port = validate_endpoint(host, port)
+        host, port = validate_endpoint(host, port, allow_loopback=True)
         name = name.strip()
         if not name or len(name) > 80 or transport not in TRANSPORTS:
             raise ValueError('Enter a telescope name and select a supported transport')

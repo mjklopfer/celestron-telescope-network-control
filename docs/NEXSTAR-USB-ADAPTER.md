@@ -1,0 +1,90 @@
+# NexStar USB handset adapter
+
+Connect the Pi to the USB port on the bottom of the powered NexStar+ handset. The standalone program exposes a TCP telescope endpoint for the existing Control Bridge. Both transport modes use the same real motor processors. The adapter verifies the handset with an echo, firmware read and model read each time it opens the serial port.
+
+```text
+dashboard → Control Bridge → adapter TCP endpoint → 9600 8N1 USB serial → handset → mount
+```
+
+## Find the handset and start the adapter
+
+The script runs directly with Python 3.7+ and pySerial 3.4+. On Raspberry Pi OS the dependency is `python3-serial`, and the service user needs access to the serial port (normally the `dialout` group). For an installed desktop package use the `usb` extra and the `cosmos90gt-usb-adapter` entry point.
+
+```sh
+python3 nexstar_usb_adapter.py list
+python3 nexstar_usb_adapter.py probe
+python3 nexstar_usb_adapter.py serve --mode direct-aux --bind 127.0.0.1 --port 2001
+```
+
+`list` enumerates ports without opening them. Automatic probing checks Prolific USB serial candidates. For another chipset or multiple responding handsets, pass `--device /dev/serial/by-id/...` (or a Windows COM port) to probe or serve. Prefer the stable device path printed by `probe`. A session pins the selected device path, model and firmware. Each TCP owner gets a fresh serial handshake.
+
+| Adapter mode | Bridge profile transport | Behavior |
+| --- | --- | --- |
+| `direct-aux` | `direct-aux` (null Bridge) | Checksummed AUX data stream including an adapter identity frame at connection. |
+| `legacy-wifly` | `legacy-wifly` | Same motor protocol, plus `*HELLO*` and read-only WiFly command mode (`$$$`, `ver`, `exit`). Configuration writes are rejected. |
+
+Use **127.0.0.1:2001** as the telescope endpoint when both programs run on the Pi. With this profile the Pi launchers use loopback for the Bridge motor link and the dashboard still serves its web page on the LAN. For a LAN telescope endpoint, bind the adapter explicitly to the Pi's LAN IP, then enter that IP and port 2001 on the Bridge. LAN listeners permit clients on that network to control motion; choose a trusted interface. Port 2001 avoids the existing Bridge listener. Use a saved endpoint for localhost or scan the explicitly selected LAN port from the Bridge.
+
+Use one active telescope route at a time. Selecting the USB profile transfers control to the wired path. Merely starting the adapter leaves the current Bridge route intact. A second connection to the occupied adapter is closed. To query a connected system use the downstream Bridge's available client slot, or use the existing client's AUX stream.
+
+## Optional Pi user service
+
+From the Bridge checkout on the Pi:
+
+```sh
+install -Dm644 nexstar_usb_adapter.py ~/.local/share/nexstar-usb-adapter/nexstar_usb_adapter.py
+install -Dm644 packaging/systemd/user/nexstar-usb-adapter.service ~/.config/systemd/user/nexstar-usb-adapter.service
+systemctl --user daemon-reload
+systemctl --user start nexstar-usb-adapter
+```
+
+Use `systemctl --user enable nexstar-usb-adapter` for automatic startup. The default is direct AUX on localhost:2001. To change modes, stop tracking, disconnect the Bridge from this adapter, edit `~/.config/nexstar-usb-adapter.env`, and restart the adapter. Example values follow.
+
+```ini
+NEXSTAR_USB_MODE=legacy-wifly
+NEXSTAR_USB_BIND=127.0.0.1
+NEXSTAR_USB_PORT=2001
+# Optional for a read-only session or a specific device:
+# NEXSTAR_USB_OPTIONS=--read-only --device /dev/serial/by-id/YOUR-HANDSET
+```
+
+Use the matching Bridge transport in its telescope profile. Check the adapter with `journalctl --user -u nexstar-usb-adapter`.
+
+## Supported motor requests
+
+On the data socket each motor request uses normal AUX framing, an axis destination and an opcode. The adapter converts a supported request into a serialized handset `P` transaction. Each reply uses the original requester's return address and data from the physical device.
+
+| Destination | Reads | Writes |
+| --- | --- | --- |
+| AZ `0x10`, EL `0x11` | `0xFE` motor firmware, `0x01` position, `0x13` slew status, `0x40/41` backlash, `0x47` autoguide rate, `0xFC` GoTo approach | `0x24/25` signed fixed slew (levels 0–9), `0x06/07` signed variable rate (two bytes), `0x02/17` fast/slow finite target (three bytes). |
+| Handset `0x0D` | `0xFE` returns the two firmware bytes available through serial `V`. | None. |
+
+Unrecognized AUX requests and unavailable motor reads receive no fabricated reply. On client loss or orderly shutdown, the adapter attempts to stop motion it issued. A failed cleanup Stop is logged and further clients are refused until the operator checks the mount and restarts the adapter. Pulling USB or power can prevent Stop delivery. An acknowledgement alone cannot verify the final physical position.
+
+## HC1 extended commands
+
+HC1 is an adapter-specific namespace carried in the same checksummed AUX stream in either mode. Send to virtual destination **0xE7**, opcode **0x70**. The request payload starts with the case-sensitive NexStar serial command byte and carries its arguments directly. The reply swaps source and destination. Its first payload byte is status: 0 success, 1 unsupported command or invalid arguments, 2 write blocked in read-only mode, 3 downstream device gave no reply. Remaining bytes on success are the handset result, excluding the serial terminator. A serial framing error closes the connection. No arbitrary pass-through or firmware-update tunnel is exposed.
+
+| Request payload | Returned data or operation |
+| --- | --- |
+| `?` | ASCII `HC1 RO` or `HC1 RW` identifies access mode. |
+| `K` + one byte, `V`, `m` | Echo byte, two-byte firmware version, one-byte model ID. |
+| `E/e`, `Z/z` | Standard/precise RA–Dec and AZ–ALT coordinate pairs in ASCII. |
+| `J`, `L`, `t` | Alignment (binary), GoTo in progress (ASCII), tracking mode (binary). |
+| `h`, `w` | Eight-byte handset time/site fields in the Celestron protocol. |
+| `T` + one binary byte 0–3 | Set native tracking mode. This changes persistent operating state for the session. |
+| `R/r`, `B/b` + coordinate pair | Request a handset GoTo in equatorial or horizontal coordinates. Uppercase uses four hex digits per field, lowercase eight, separated by a comma. |
+| `S/s` + coordinate pair | Sync the handset's sky reference to the supplied coordinates. |
+| `M` | Cancel handset GoTo. Stop a native manual slew with axis rate zero. |
+
+For example, through an available adapter client slot:
+
+```sh
+python3 nexstar_usb_adapter.py query --host 127.0.0.1 --port 2001 --command m
+```
+
+For a source address of 0x20 the full model-query frame is `3B 04 20 E7 70 6D 18`. The unsolicited connection identity frame from 0xE7 has an ASCII payload beginning with `HC1 ` and the configured transport name. Normal HC1 replies always start with the numeric status byte. HC1 does not enumerate LCD menus. Additional handset operations can be added when their request, result length and firmware scope are documented. [Official command reference](https://s3.amazonaws.com/celestron-site-support-files/support_files/1154108406_nexstarcommprot.pdf)
+
+## Verified scope
+
+On December 3, 2026 the Pi identified the Prolific USB device as NexStar 5.34, model 21 (Cosmos). Separate read-only runs of the real Bridge and adapter reached both 5.24 motor controllers in each mode. Both runs returned AZ 15362682, EL 2536749 and HC1 model 0x15 through the Bridge. Local regression tests also exercise both Bridge transports. Physical USB jog/Stop, finite GoTo, Sync, variable-rate stopping and recovery during real movement remain pending. [Serial protocol audit](DIAGNOSTIC-COVERAGE.md#full-nexstar-hand-controller-serial-protocol-review)

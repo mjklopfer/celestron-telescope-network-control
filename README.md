@@ -25,6 +25,8 @@ on an infrastructure network. The green connection indicator confirms fresh
 telescope feedback; the yellow Motor control marker identifies bridge operation.
 IP addresses shown belong to this example session; use your own addresses.
 
+The [standalone NexStar USB adapter](docs/NEXSTAR-USB-ADAPTER.md) connects a hand controller to the Bridge over localhost or a LAN. Select WiFly-compatible or direct AUX mode. Both use the physical handset and support the documented HC1 command extension.
+
 ## Supported telescope and Wi-Fi hardware
 
 | Communications profile | Available functions | Verification boundary |

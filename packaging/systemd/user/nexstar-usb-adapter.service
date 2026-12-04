@@ -1,0 +1,16 @@
+[Unit]
+Description=NexStar USB handset to TCP adapter
+
+[Service]
+Type=simple
+Environment=NEXSTAR_USB_MODE=direct-aux
+Environment=NEXSTAR_USB_BIND=127.0.0.1
+Environment=NEXSTAR_USB_PORT=2001
+EnvironmentFile=-%h/.config/nexstar-usb-adapter.env
+ExecStart=/usr/bin/python3 -u %h/.local/share/nexstar-usb-adapter/nexstar_usb_adapter.py serve --mode ${NEXSTAR_USB_MODE} --bind ${NEXSTAR_USB_BIND} --port ${NEXSTAR_USB_PORT} $NEXSTAR_USB_OPTIONS
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=40
+
+[Install]
+WantedBy=default.target

@@ -43,7 +43,7 @@ class Bridge:
                  socket_factory=socket.create_connection, heartbeat_enabled=False,
                  heartbeat_interval=5.0, monitor_enabled=False, monitor_interval=1.0, native_aux=False, recover_silent_upstream=False):
         """Initialize Bridge state; external work starts only in the corresponding operation."""
-        self.host, self.port = validate_endpoint(host, port)
+        self.host, self.port = validate_endpoint(host, port, allow_loopback=True)
         address = ipaddress.ip_address(self.host)
         direct = address in ipaddress.ip_network('1.2.3.0/24')
         if direct and not native_aux and (not allow_direct_upstream or not bind_host):

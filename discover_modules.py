@@ -61,6 +61,8 @@ def identify_proxy(host, port=2000, socket_factory=socket.create_connection, man
             return data.decode('utf-8', 'replace').strip().rstrip('>').strip()
         text = read('version')
         if text.startswith('COSMOS-SIM-AMW007-'):
+            if port != 2000:
+                return None
             return {'ip': host, 'port': port, 'verified': True, 'endpoint_kind': 'modern_simulator',
                     'simulator_verified': True, 'adapter_verified': False, 'motors_verified': False,
                     'module_type': 'Celestron Wi-Fi Module V2 or later — ' + text,
@@ -81,9 +83,13 @@ def identify_proxy(host, port=2000, socket_factory=socket.create_connection, man
                     and identity.get('role') == 'software_proxy' and identity.get('physical_module') is False
                     and type(identity.get('data_port')) is int and 1 <= identity['data_port'] <= 65535):
                 result['proxy_identity'] = identity
+                if port != identity['data_port']:
+                    return None  # A USB adapter can share this host on a different port.
                 result['port'] = identity['data_port']
         except (OSError, ValueError, AttributeError):
             pass  # The version already establishes a legacy software proxy.
+        if port != 2000 and 'proxy_identity' not in result:
+            return None
         return result
     except OSError:
         return None
@@ -149,6 +155,11 @@ def identify(host, port=2000, recorder=None, socket_factory=socket.create_connec
         result = {'ip': host, 'port': port, 'verified': False,
                   'motors_verified': False, 'adapter_verified': False,
                   'module_type': 'Unclassified Celestron AUX endpoint (hardware or proxy)', 'endpoint_kind': 'unclassified_aux', 'motor_versions': {}}
+        for frame in FrameParser().feed(greeting):
+            if frame[2:5] == bytes((0xe7, 0x20, 0x70)) and frame[5:-1] in (b'HC1 direct-aux', b'HC1 legacy-wifly'):
+                transport = frame[5:-1].decode('ascii').split()[1]
+                result.update(endpoint_kind='usb_hand_controller', verified=True, adapter_verified=True,
+                              transport=transport, module_type='NexStar USB hand-controller adapter')
         identity_attempted = False
 
         def identify_wifly():
@@ -173,7 +184,7 @@ def identify(host, port=2000, recorder=None, socket_factory=socket.create_connec
                         result['command_mode_exit_confirmed'] = session.exit()
                     except Exception as error:
                         result['exit_error'] = str(error)
-        if hello or rn171_hint:
+        if (hello or rn171_hint) and result['endpoint_kind'] != 'usb_hand_controller':
             identify_wifly()
         if result.get('exit_error') or result.get('command_mode_exit_confirmed') is False:
             motors = {axis: None for axis in (0x10, 0x11)}
@@ -183,16 +194,16 @@ def identify(host, port=2000, recorder=None, socket_factory=socket.create_connec
         result.update(verified=result['verified'] or motors_verified, motors_verified=motors_verified,
                       motor_versions={name: version(motors[axis]) if motors[axis] is not None else 'No reply'
                                       for axis, name in ((0x10, 'azimuth'), (0x11, 'altitude'))})
-        wifi = query(0xb5, .3) if motors_verified else None
+        wifi = query(0xb5, .3) if motors_verified and result['endpoint_kind'] != 'usb_hand_controller' else None
         if wifi is not None:
             result['wifi_aux_version'] = version(wifi)
-        if hello and not identity_attempted:
+        if hello and not identity_attempted and result['endpoint_kind'] != 'usb_hand_controller':
             identify_wifly()
         if not result['verified']:
             recorder.record('unverified_open_port', host=host, port=port)
             return None
         result['verification_note'] = ('Both motor firmware replies verified' if motors_verified else
-                                       'SkyQLink adapter identified; motors not responding')
+                                       'Adapter identified; motors not responding')
         recorder.record('verified_module', **result)
         return result
     except (OSError, ConnectionError) as e:
@@ -204,6 +215,8 @@ def identify(host, port=2000, recorder=None, socket_factory=socket.create_connec
 
 
 def recommended_profile(module):
+    if module.get('endpoint_kind') == 'usb_hand_controller':
+        return 'SkyQLink' if module['transport'] == 'legacy-wifly' else 'Celestron module'
     return {'software_proxy': 'Controller proxy (diagnostic)', 'modern_simulator': 'Celestron module',
             'modern_module': 'Celestron module', 'physical_wifly': 'SkyQLink'}.get(module.get('endpoint_kind'))
 
@@ -238,7 +251,7 @@ def scan_modules(port=2000, callback=lambda event: None, timeout=60, mode=None, 
                 hosts['1.2.3.4'] = interface  # Only the directly attached known endpoint, never this public subnet.
                 continue
             for address in network.hosts():
-                if str(address) != local:
+                if str(address) != local or port != 2000:
                     hosts[str(address)] = interface
         # Try all known neighbors first, regardless of their manufacturer/MAC.
         cached = list(dict.fromkeys(n['ip'] for n in neighbors if n['ip'] in hosts))
