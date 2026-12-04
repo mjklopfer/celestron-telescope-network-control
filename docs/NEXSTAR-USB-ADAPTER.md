@@ -112,4 +112,20 @@ For a source address of 0x20 the full model-query frame is `3B 04 20 E7 70 6D 18
 
 ## Verified scope
 
-On December 3, 2026 the Pi identified the Prolific USB device as NexStar 5.34, model 21 (Cosmos). Separate read-only runs of the real Bridge and adapter reached both 5.24 motor controllers in each mode. Both runs returned AZ 15362682, EL 2536749 and HC1 model 0x15 through the Bridge. Local regression tests also exercise both Bridge transports. Physical USB jog/Stop, finite GoTo, Sync, variable-rate stopping and recovery during real movement remain pending. [Serial protocol audit](DIAGNOSTIC-COVERAGE.md#full-nexstar-hand-controller-serial-protocol-review)
+On December 3, 2026 the Pi identified the Prolific USB device as NexStar 5.34, model 21 (Cosmos). Separate read-only runs of the real Bridge and adapter reached both 5.24 motor controllers in each mode. Both runs returned AZ 15362682, EL 2536749 and HC1 model 0x15 through the Bridge. Local regression tests also exercise both Bridge transports. The following hardware session adds encoder-verified motion over USB. [Serial protocol audit](DIAGNOSTIC-COVERAGE.md#full-nexstar-hand-controller-serial-protocol-review)
+
+### Bounded motor tests on the Cosmos mount
+
+On December 4 UTC (December 3 Pacific), the Pi temporarily stopped its optical dashboard and Wi-Fi Bridge for exclusive control through the NexStar+ USB adapter. Each test used the production Bridge in the named transport mode. Native tracking was off. Positive and negative pulses ran on each axis at fixed level 4 and at a variable rate of 100 arcseconds per second. Each Stop was followed by a settling interval and five encoder reads spanning at least one second.
+
+| Hardware check | Direct AUX | Legacy WiFly emulation |
+| --- | --- | --- |
+| Fixed and variable jog, commanded direction and rate-zero Stop | 8/8 passed | 8/8 passed |
+| Disconnect downstream TCP client during positive azimuth motion, reconnect and verify both encoders stationary | Passed | Passed |
+| Autonomous slow finite GoTo (0x17), 0.055° outward and return, within 0.006° after settling | 1/4 | 0/4 |
+
+The four jog directions worked at both rate types in each transport. Every post-Stop sample window had zero encoder-count spread on both axes. Both moving-client disconnects stopped without the independent watchdog intervening. These tests left USB connected and the Bridge running throughout the client disconnect.
+
+In the first finite-target sequence, the test sent Stop on entry into a 0.004° band or after three seconds. The follow-up let the motor controller report completion and checked the settled position before sending Stop. All eight follow-up moves reported done, with absolute residuals from 0.003691° to 0.019677°. The sampled status never showed busy. Use fresh, settled encoder readback to evaluate small-target accuracy. The largest residual occurred on a legacy-mode azimuth move. These readings measure motor encoder position. Optical pointing, native tracking during a jog, sky-coordinate GoTo/Sync and physical USB removal during motion need their own tests.
+
+The last return requested the original encoder positions on both axes. The measured final offsets were −0.010664° azimuth and −0.018497° elevation. The Wi-Fi route and dashboard were restored with fresh feedback and optical output off. [Per-trial encoder evidence](evidence/2026-12-04-usb-motion.jsonl)

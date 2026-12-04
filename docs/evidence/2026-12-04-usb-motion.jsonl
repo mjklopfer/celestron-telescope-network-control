@@ -1,0 +1,110 @@
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [0, 0]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "origin", "mode": "direct-aux", "positions": [0, 0]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "in_motion", "axis": 16, "command": 36, "counts": 596}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [712, 0]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "pulse", "post_sample_counts": 116, "axis": 16, "sign": 1, "variable": false, "disconnect": false, "delta_counts": 712, "delta_deg": 0.015278, "passed": true}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "in_motion", "axis": 16, "command": 37, "counts": -844}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776968, 0]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "pulse", "post_sample_counts": -116, "axis": 16, "sign": -1, "variable": false, "disconnect": false, "delta_counts": -960, "delta_deg": -0.020599, "passed": true}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "in_motion", "axis": 17, "command": 36, "counts": 596}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776968, 679]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "pulse", "post_sample_counts": 83, "axis": 17, "sign": 1, "variable": false, "disconnect": false, "delta_counts": 679, "delta_deg": 0.01457, "passed": true}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "in_motion", "axis": 17, "command": 37, "counts": -993}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776968, 16776818]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "pulse", "post_sample_counts": -84, "axis": 17, "sign": -1, "variable": false, "disconnect": false, "delta_counts": -1077, "delta_deg": -0.02311, "passed": true}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "in_motion", "axis": 16, "command": 6, "counts": 662}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [513, 16776818]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "pulse", "post_sample_counts": 99, "axis": 16, "sign": 1, "variable": true, "disconnect": false, "delta_counts": 761, "delta_deg": 0.016329, "passed": true}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "in_motion", "axis": 16, "command": 7, "counts": -711}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776952, 16776818]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "pulse", "post_sample_counts": -66, "axis": 16, "sign": -1, "variable": true, "disconnect": false, "delta_counts": -777, "delta_deg": -0.016673, "passed": true}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "in_motion", "axis": 17, "command": 6, "counts": 746}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776952, 414]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "pulse", "post_sample_counts": 66, "axis": 17, "sign": 1, "variable": true, "disconnect": false, "delta_counts": 812, "delta_deg": 0.017424, "passed": true}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "in_motion", "axis": 17, "command": 7, "counts": -878}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776952, 16776686]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "pulse", "post_sample_counts": -66, "axis": 17, "sign": -1, "variable": true, "disconnect": false, "delta_counts": -944, "delta_deg": -0.020256, "passed": true}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [2105, 16776686]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "finite", "axis": 16, "start": 16776952, "target": 1631, "end": 2105, "residual_deg": 0.010171, "passed": false}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776354, 16776686]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "finite", "axis": 16, "start": 2105, "target": 0, "end": 16776354, "residual_deg": -0.018497, "passed": false}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776354, 1889]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "finite", "axis": 17, "start": 16776686, "target": 1631, "end": 1889, "residual_deg": 0.005536, "passed": true}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776354, 16776868]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "finite", "axis": 17, "start": 1889, "target": 0, "end": 16776868, "residual_deg": -0.007467, "passed": false}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "in_motion", "axis": 16, "command": 36, "counts": 780}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16777184, 16776868]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "pulse", "post_sample_counts": 50, "axis": 16, "sign": 1, "variable": false, "disconnect": true, "delta_counts": 830, "delta_deg": 0.01781, "passed": true}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16777184, 16776868]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "finite", "axis": 17, "start": 16776868, "target": 0, "end": 16776868, "residual_deg": -0.007467, "passed": false}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16777184, 16776868]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "final", "offset_deg": [-0.000687, -0.007467]}
+{"run": "20261204T063106Z", "transport": "direct-aux", "event": "bridge_cleanup", "replies": {"16": true, "17": true}, "errors": []}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16777184, 16776868]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "origin", "mode": "legacy-wifly", "positions": [16777184, 16776868]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "in_motion", "axis": 16, "command": 36, "counts": 612}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [663, 16776868]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "pulse", "post_sample_counts": 83, "axis": 16, "sign": 1, "variable": false, "disconnect": false, "delta_counts": 695, "delta_deg": 0.014913, "passed": true}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "in_motion", "axis": 16, "command": 37, "counts": -845}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776934, 16776868]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "pulse", "post_sample_counts": -100, "axis": 16, "sign": -1, "variable": false, "disconnect": false, "delta_counts": -945, "delta_deg": -0.020278, "passed": true}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "in_motion", "axis": 17, "command": 36, "counts": 596}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776934, 314]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "pulse", "post_sample_counts": 66, "axis": 17, "sign": 1, "variable": false, "disconnect": false, "delta_counts": 662, "delta_deg": 0.014205, "passed": true}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "in_motion", "axis": 17, "command": 37, "counts": -877}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776934, 16776570]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "pulse", "post_sample_counts": -83, "axis": 17, "sign": -1, "variable": false, "disconnect": false, "delta_counts": -960, "delta_deg": -0.020599, "passed": true}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "in_motion", "axis": 16, "command": 6, "counts": 696}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [480, 16776570]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "pulse", "post_sample_counts": 66, "axis": 16, "sign": 1, "variable": true, "disconnect": false, "delta_counts": 762, "delta_deg": 0.016351, "passed": true}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "in_motion", "axis": 16, "command": 7, "counts": -744}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776902, 16776570]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "pulse", "post_sample_counts": -50, "axis": 16, "sign": -1, "variable": true, "disconnect": false, "delta_counts": -794, "delta_deg": -0.017037, "passed": true}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "in_motion", "axis": 17, "command": 6, "counts": 778}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776902, 182]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "pulse", "post_sample_counts": 50, "axis": 17, "sign": 1, "variable": true, "disconnect": false, "delta_counts": 828, "delta_deg": 0.017767, "passed": true}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "in_motion", "axis": 17, "command": 7, "counts": -828}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776902, 16776520]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "pulse", "post_sample_counts": -50, "axis": 17, "sign": -1, "variable": true, "disconnect": false, "delta_counts": -878, "delta_deg": -0.01884, "passed": true}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [1989, 16776520]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "finite", "axis": 16, "start": 16776902, "target": 1599, "end": 1989, "residual_deg": 0.008368, "passed": false}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776586, 16776520]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "finite", "axis": 16, "start": 1989, "target": 16777184, "end": 16776586, "residual_deg": -0.012832, "passed": false}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776586, 1326]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "finite", "axis": 17, "start": 16776520, "target": 1283, "end": 1326, "residual_deg": 0.000923, "passed": true}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776586, 16776934]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "finite", "axis": 17, "start": 1326, "target": 16776868, "end": 16776934, "residual_deg": 0.001416, "passed": true}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "in_motion", "axis": 16, "command": 36, "counts": 895}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [281, 16776934]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "pulse", "post_sample_counts": 16, "axis": 16, "sign": 1, "variable": false, "disconnect": true, "delta_counts": 911, "delta_deg": 0.019548, "passed": true}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [281, 16776934]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "finite", "axis": 16, "start": 281, "target": 16777184, "end": 281, "residual_deg": 0.006716, "passed": false}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [281, 16776934]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "final", "offset_deg": [0.006716, 0.001416]}
+{"run": "20261204T063106Z", "transport": "legacy-wifly", "event": "bridge_cleanup", "replies": {"16": true, "17": true}, "errors": []}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [281, 16776934]}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "origin", "mode": "direct-aux", "positions": [281, 16776934]}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [3696, 16776934]}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "autonomous_finite", "axis": 16, "start": 281, "target": 2844, "end": 3696, "peak_travel_deg": 0.05549, "observed_busy": false, "reported_done": true, "residual_deg": 0.018282, "within_tolerance": false}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776868, 16776934]}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "autonomous_finite", "axis": 16, "start": 3696, "target": 0, "end": 16776868, "peak_travel_deg": 0.057979, "observed_busy": false, "reported_done": true, "residual_deg": -0.007467, "within_tolerance": false}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776868, 2453]}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "autonomous_finite", "axis": 17, "start": 16776934, "target": 2281, "end": 2453, "peak_travel_deg": 0.053709, "observed_busy": false, "reported_done": true, "residual_deg": 0.003691, "within_tolerance": true}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776868, 16776404]}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "autonomous_finite", "axis": 17, "start": 2453, "target": 0, "end": 16776404, "peak_travel_deg": 0.054395, "observed_busy": false, "reported_done": true, "residual_deg": -0.017424, "within_tolerance": false}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16776868, 16776404]}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "final", "offset_deg": [-0.013497, -0.011373]}
+{"run": "20261204T063320Z", "transport": "direct-aux", "event": "bridge_cleanup", "replies": {"16": true, "17": true}, "errors": []}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776868, 16776404]}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "origin", "mode": "legacy-wifly", "positions": [16776868, 16776404]}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [3132, 16776404]}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "autonomous_finite", "axis": 16, "start": 16776868, "target": 2215, "end": 3132, "peak_travel_deg": 0.055833, "observed_busy": false, "reported_done": true, "residual_deg": 0.019677, "within_tolerance": false}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776719, 16776404]}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "autonomous_finite", "axis": 16, "start": 3132, "target": 0, "end": 16776719, "peak_travel_deg": 0.057249, "observed_busy": false, "reported_done": true, "residual_deg": -0.010664, "within_tolerance": false}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776719, 2287]}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "autonomous_finite", "axis": 17, "start": 16776404, "target": 1751, "end": 2287, "peak_travel_deg": 0.055468, "observed_busy": false, "reported_done": true, "residual_deg": 0.011501, "within_tolerance": false}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776719, 16776354]}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "autonomous_finite", "axis": 17, "start": 2287, "target": 0, "end": 16776354, "peak_travel_deg": 0.054052, "observed_busy": false, "reported_done": true, "residual_deg": -0.018497, "within_tolerance": false}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776719, 16776354]}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "final", "offset_deg": [-0.003197, -0.001073]}
+{"run": "20261204T063320Z", "transport": "legacy-wifly", "event": "bridge_cleanup", "replies": {"16": true, "17": true}, "errors": []}
