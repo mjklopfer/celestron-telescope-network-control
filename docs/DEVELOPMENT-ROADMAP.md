@@ -130,9 +130,7 @@ ESP8266 AUX and modern Celestron Wi-Fi support. Keep transport, motion service,
 adapter settings and bridge roles separate. Expose only capabilities verified on
 the selected backend. New transport support must not destabilize legacy control.
 
-The architecture plan also records a deferred ESP32 GPS/compass/RTC accessory
-emulator alongside the Wi-Fi bridge. Client consumption of these replies and
-COSMOS compatibility require verification; no shared alignment is promised.
+The ESP32 bench serves GPS and RTC over Wi-Fi, stores setup and pointing records, and runs both Bridge profiles against virtual motors. Next checks cover battery-only retention, compass calibration, electrical AUX arbitration and real hand-controller consumption. [ESP32 handoff](ESP32-RESUME.md)
 
 ## Implemented baseline: uptime evidence for potentially stale references
 

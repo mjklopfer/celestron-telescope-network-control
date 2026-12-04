@@ -40,8 +40,7 @@ folders, Python package name and `cosmos90gt` command names remain compatible.
 See [validation results](VALIDATION.md) for the completed software checks and Pi
 installation evidence. Existing COSMOS 90GT live-motion tests are historical
 baseline evidence, not new tests of this release. Commercial module provisioning,
-ESP32 0.2.3 firmware compilation/flash, physical ESP32 AUX wiring, new macOS visual
-review, celestial alignment and sustained high-speed tracking remain unverified.
+ESP32 flashing, physical AUX wiring, macOS visual review, alignment and sustained high-speed tracking were outside this release check. Later [0.3.4 bench results](../hardware/esp32-simulator/README.md#eeprom-and-clock-acceptance-on-december-3-2026) cover upload and sensor operation.
 No physical movement or credential writes were performed for this release check.
 
 The GUI test harness now waits for its queued events to drain instead of assuming

@@ -5,9 +5,19 @@
 #include <stddef.h>
 #include <math.h>
 
+struct ShamSettings {
+  uint32_t cordwrapPosition = 0; // virtual AZ encoder counts
+  uint8_t backlash[2][2] = {}; // axis, then positive/negative
+  uint8_t approach[2] = {0, 1};
+  uint8_t cordwrap = 0; // AUX uses 0 or 0xff
+  uint8_t reserved = 0;
+};
+
 // Pure in-memory simulator. No pins, UARTs or upstream telescope connections.
 class AuxSimulator {
 public:
+  ShamSettings settings;
+  uint32_t encoderReferenceRevision = 0;
   double position[2] = {0, 1398101.333333}; // AZ 0 degrees, ALT 30 degrees.
   double speed[2] = {0, 0}; // Encoder counts per second.
   double target[2] = {0, 0};
@@ -68,6 +78,7 @@ public:
       target[axis] = read24(data); movingTo[axis] = true; speed[axis] = 0;
       payload[0] = 1; size = 1;
     } else if (command == 0x04 && n == 3) {
+      ++encoderReferenceRevision;
       position[axis] = read24(data); movingTo[axis] = false; speed[axis] = 0;
       payload[0] = 1; size = 1;
     } else if ((command == 0x06 || command == 0x07) && n == 3) {
@@ -75,10 +86,25 @@ public:
       movingTo[axis] = false;
       speed[axis] = read24(data) / 1024.0 * (command == 0x06 ? 1 : -1);
       payload[0] = 1; size = 1;
-    } else if ((command == 0x40 || command == 0x23) && n == 0) {
+    } else if ((command == 0x40 || command == 0x41) && n == 0) {
+      payload[0] = settings.backlash[axis][command - 0x40]; size = 1;
+    } else if ((command == 0x10 || command == 0x11) && n == 1 && data[0] <= 99) {
+      settings.backlash[axis][command - 0x10] = data[0];
+    } else if (axis == 0 && (command == 0x38 || command == 0x39) && n == 0) {
+      settings.cordwrap = command == 0x38 ? 0xff : 0;
+    } else if (axis == 0 && command == 0x3a && n == 3) {
+      settings.cordwrapPosition = read24(data);
+    } else if (axis == 0 && command == 0x3b && n == 0) {
+      payload[0] = settings.cordwrap; size = 1;
+    } else if (axis == 0 && command == 0x3c && n == 0) {
+      uint32_t v = settings.cordwrapPosition;
+      payload[0] = v >> 16; payload[1] = v >> 8; payload[2] = v; size = 3;
+    } else if (command == 0xfd && n == 1 && data[0] <= 1) {
+      settings.approach[axis] = data[0];
+    } else if (command == 0x23 && n == 0) {
       payload[0] = 0; size = 1;
     } else if (command == 0xfc && n == 0) {
-      payload[0] = axis; size = 1;
+      payload[0] = settings.approach[axis]; size = 1;
     } else if (command == 0x21 && n == 0) {
       payload[0] = 0x0a; payload[1] = 0xbd; payload[2] = 0x0c; payload[3] = 0xb2; size = 4;
     } else return 0; // No fictional responses for GPS, StarSense, or other modules.

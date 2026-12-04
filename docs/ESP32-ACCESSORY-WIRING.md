@@ -1,67 +1,48 @@
-# Proposed ESP32 accessory: breakout-board wiring concept
+# ESP32 Wi-Fi controller with AUX GPS and RTC
 
-Concept only, not a connector pinout or verified COSMOS circuit. Assemble from
-breakout boards and a small buffer/perfboard circuit; no custom PCB required.
-Choose GPIO assignments after selecting the exact ESP32 board.
+The [ESP32 bench firmware](../hardware/esp32-simulator/README.md#connect-the-bridge-to-the-bench) combines Wi-Fi, simulated mount motion, M100 site data and DS3231 UTC. The next hardware stage connects the ESP32-WROOM-32 to the mount and answers accessory polls on the physical AUX bus. The circuit and UART1 assignment below await electrical and hand-controller validation.
 
-```text
-TELESCOPE SIDE                     ESP32                     SENSOR SIDE
+![Accessory-side AUX signals, buffer and ESP32 GPIO assignments](esp32-aux-interface.svg)
 
-AUX connector                 +---------------+          +------------------+
-  nominal 12 V --[12V->5V]-----| 5V/VIN        |   +5V----| M10-25Q GPS      |
-                      +5V     | onboard 3V3   |          |                  |
-                              | regulator     |          | GPS TX ----------+-->
-  AUX data in --[5V-tolerant]--| AUX UART RX   |          | GPS RX <---------+---
-               [3V3 output ]  |               |          +------------------+
-                              | GPS UART RX <-+--- GPS TX (voltage verified)
-  AUX data out <--[HCT/AHCT125]| AUX UART TX   | GPS UART TX ---> GPS RX
-                    ^         |               |   Separate UART from AUX
-                 TX enable <--| GPIO          |
-                              |               |          +------------------+
-  AUX BUSY/arbitration <------>| GPIOs through |          | QMC5883L compass |
-       safe assertion/release | AUX interface |          | on GPS board     |
-       and protected sensing  |               |          | SDA / SCL        |
-                              | I2C SDA/SCL <-+--+-------+------------------+
-                              |               |  |       conditional I2C
-                              | 3V3 output ---+--|---+   level converter*
-                              +---------------+  |   |
-                                                 |   +-- DS3231 VCC
-                                                 +------ DS3231 SDA/SCL
-                                                         battery backup
+## Six-pin cable
 
-All module grounds, converter ground and AUX ground connect together.
-5 V rail powers ESP32 VIN, M10-25Q and 5 V HCT/AHCT buffers.
-3.3 V rail powers the compatible DS3231 breakout and low-voltage pull-ups.
-```
+Use a six-contact 6P6C plug and a numbered breakout. Pin numbers follow Mark Lord’s plug photograph: gold contacts up and facing the viewer, 1 through 6 from left to right in that view. A socket or solder-side drawing can be mirrored. With power off, continuity-check the cable from the plug to each named board net. The wire colors vary. [Author’s connector photograph and pin assignments](https://www.cloudynights.com/forums/topic/743750-homebrew-wifibluetooth-accessory-for-aux-bus/page/14/)
 
-* Put a BSS138-style bidirectional I2C converter ONLY between voltage domains
-that require it. ESP32/DS3231 can share a 3.3 V I2C bus directly when their boards
-have compatible pull-ups. If the compass board pulls I2C to 5 V, place its branch
-on the converter's HV side; LV goes to 3.3 V. Do not connect a 3.3 V-only compass
-signal to HV just because the GPS board takes 5 V power. Check the actual board.
-UART voltage translation is also conditional on measured/specified logic levels;
-use a suitable directional translator when needed, not an assumed I2C solution.
+| Plug contact | Accessory-side function | USB bench connection |
+|---|---|---|
+| 1 | Unused by this interface | Open |
+| 2 | Accessory RX from AUX | U1 pin 9 |
+| 3 | Mount supply, nominal +12 V | Leave isolated. A future mount-powered assembly can feed a protected 12 V to 5 V buck here. Use power-path isolation before combining USB and external supply. |
+| 4 | Accessory TX onto AUX | 470 Ω in series from U1 pin 3 |
+| 5 | Ground | Common with ESP32, U1 and sensors |
+| 6 | Active-low BUSY | U1 pin 12 senses it. U1 pin 6 pulls it low through its own 470 Ω resistor. |
 
-For AUX, prefer a proven 74HCT125 circuit; SN74AHCT125N is a plausible TTL-input,
-tri-state-output alternative, not a complete interface by itself. Provide disabled
-outputs during boot/reset, correct BUSY assertion/release, and 3.3 V-safe receive
-signals. A 5 V-powered buffer output is not safe directly into ESP32 inputs.
-A generic transistor level-converter board does not provide bus ownership or
-transmit enable. Keep fast buffer wiring short and decouple each IC. Match the
-firmware's arbitration behavior to the chosen circuit. Shared BUSY must not be
-actively driven high against another device asserting low. Do not pull an ESP32
-GPIO up to 5 V through the output-enable control circuit.
+## Buffer wiring for the WROOM bench unit
 
-Verify connector orientation, cable continuity, port power capacity and actual
-logic levels before connecting AUX. Avoid backfeeding the PC's USB 5 V rail while
-externally powering the ESP32; follow the chosen development board's power scheme.
-Use the actual breakout schematics for battery charging, pull-ups and regulator
-behavior. A magnetometer is not a full tilt-sensing IMU; add tilt sensing if needed.
+Adapted from [Mark Lord’s HBG3 schematic](https://rtr.ca/hbg3/HBG3-Schematic.png). Use U1 = SN74HCT125N, DIP-14, powered from a regulated 5 V rail. Connect pin 14 to +5 V and pin 7 to ground. Fit 100 nF ceramic between pins 14 and 7 near the IC. Keep the interface powered while connected to an active mount; power down for cable changes. [TI SN74HCT125 pinout and electrical limits](https://www.ti.com/product/SN74HCT125)
 
-Sources:
-- [TI SN74AHCT125](https://www.ti.com/product/SN74AHCT125)
-- [TI SN74HCT125](https://www.ti.com/product/SN74HCT125)
-- [TI SN74LVC125A, example 5 V-tolerant receiver at 3.3 V](https://www.ti.com/product/SN74LVC125A)
-- [DS3231 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/DS3231.pdf)
-- [SEQURE module manual](https://flymod.net/download/sequre_m10_12_m10_18_m10_25q_gps_manual)
-- [HomeBrew Gen3 author build notes](https://www.cloudynights.com/forums/topic/854327-homebrew-gen3-pcb-wifibtgpsmusbrelay/)
+| Path | Connections |
+|---|---|
+| UART transmit | ESP GPIO25 (UART1 TX) → U1 pin 2. U1 pin 3 → 470 Ω → AUX 4. |
+| Arbitration and TX enable | ESP GPIO32 → U1 pins 1, 4 **and** 5. Add 10 kΩ from this net to **3V3** for a defined released state at reset. High disables both output gates. Low enables TX and makes gate 2 drive BUSY low. |
+| BUSY drive | U1 pin 6 → 470 Ω → AUX 6. Released BUSY is high impedance on the drive path. |
+| UART receive | AUX 2 → U1 pin 9 with 1 MΩ to +5 V. U1 pin 10 → ground. U1 pin 8 → 5.1 kΩ → GPIO26 (UART1 RX), with 10 kΩ from GPIO26 to ground. |
+| BUSY sense | AUX 6 → U1 pin 12 with 100 kΩ to +5 V. U1 pin 13 → ground. U1 pin 11 → 5.1 kΩ → GPIO35, with 10 kΩ from GPIO35 to ground. |
+
+HBG3 shows 5 kΩ over 10 kΩ on each receive divider; 5.1 kΩ over 10 kΩ gives about 3.31 V at a 5.0 V buffer output. The GPIO assignments and GPIO32 reset pull-up are adaptations for this board. Use USB UART0 for the console, UART2 GPIO16/17 for GNSS, and SDA GPIO21/SCL GPIO22 for the QMC5883P and DS3231. The [sensor bench](../hardware/esp32-sensor-bench/README.md) records the hardware checks.
+
+## Wi-Fi and AUX behavior
+
+| Destination of a request | Proposed response |
+|---|---|
+| Real mount controller | Forward the Wi-Fi client's AUX request through UART1. Relay the matching real reply. Disable the mock motor responders in this mode. |
+| GPS accessory 0xB0 | Answer polls for site coordinates and UTC from a timestamped GNSS/clock snapshot. Report position fix, time validity and satellite status independently. |
+| RTC accessory 0xB2 | Answer model-supported UTC time, month/day and year polls from the DS3231 once initialized. The Bridge recognizes reads 0x33, 0x03 and 0x04 respectively. Verify the actual NexStar+ query sequence. |
+
+Use one outbound AUX queue for all three roles. Check BUSY, claim it, transmit at 19200 baud with the validated mount framing, wait for the UART’s last stop bit and release. Check the bus echo and back off on contention. Route Wi-Fi polls for an emulated accessory locally, and physical AUX polls back to the requesting device. Suppress transmit echoes and duplicate replies. Check for other GPS/RTC responders before enabling an emulated address. The Bridge’s modern direct-TCP profile is a candidate Wi-Fi client; legacy WiFly management compatibility is a separate profile.
+
+Cache coherent date/time and position samples before servicing polls. Discipline the RTC only from valid UTC, retain synchronization age, and keep old coordinates marked stale after fix loss. Test UTC midnight rollover across the separate date/year/time polls. [Celestron GPS and CGE RTC protocol](https://s3.amazonaws.com/celestron-site-support-files/support_files/1154108406_nexstarcommprot.pdf)
+
+## First power-up
+
+With the mount disconnected, check reset leaves U1 pins 1 and 4 high. Supply the interface from bench USB, confirm the receive-divider high levels at the ESP32, and scope TX/BUSY assertion and release on a test load. For the first mount connection, verify polarity from AUX 3 to AUX 5 and capture traffic receive-only with the output gates disabled. Then enable one emulated address at a time and verify actual time/site reads on the hand controller before enabling Wi-Fi motor forwarding.

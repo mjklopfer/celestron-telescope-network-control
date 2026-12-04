@@ -135,8 +135,7 @@ first; unsupported/unreported controls stay grey. A successful read permits an
 attempted write, not a promise of firmware support: every write is checked again
 and requires acknowledgement plus matching readback. No actual hardware writes
 were performed while developing these controls; offline protocol tests cover
-both communications profiles. The current ESP32 simulator does not implement
-these endpoints, so these controls should stay disabled on it.
+both communications profiles. The ESP32 bench implements approach on both virtual axes and azimuth cord-wrap. Its EEPROM setup record includes those settings and directional backlash.
 
 Both Wi-Fi families transport the same motor AUX commands: approach read/write
 0xFC/0xFD (0 positive, 1 negative); azimuth cord-wrap enable/disable 0x38/0x39,
@@ -207,11 +206,7 @@ negotiated automatically using a method supported by both device and router.
 This is not a claim of WPA3-only, WEP or Enterprise support. Quotes, backslashes
 and control characters are currently rejected rather than guessing escaping rules.
 
-Our ESP32 source v0.2.3 implements the management configuration capability and
-uses the same saved record as the captive portal. Some emulated modules offer
-captive Wi-Fi setup pages as an alternative; the project includes our ESP32
-portal code. Existing v0.2.2 firmware does not support desktop provisioning:
-use its portal until the new firmware has been compiled, tested and uploaded.
+ESP32 firmware 0.2.3 introduced staged Wi-Fi configuration using the captive portal's saved record. Version 0.2.2 uses the portal. The current 0.3.4 bench firmware has been compiled, uploaded and tested with both Bridge profiles.
 
 Desktop writes stage SSID/passkey and enable DHCP, check staged SSID readback,
 then save. On our ESP32, station mode is selected in software and saving schedules
@@ -228,11 +223,7 @@ module switch to WLAN, then join that router network on the controlling device.
 The switch chooses network mode, not encryption.
 Reference: https://celestron-site-support-files.s3.amazonaws.com/support_files/93973_Celestron%20SkyPortal%20WiFi%20Accessory_Manual_5LANG_Web.pdf
 
-Validation: eight mocked backend tests and two focused GUI tests pass; lint passes.
-ESP32 compilation, upload, actual configuration/network recovery and commercial
-module interoperability remain unverified. No credentials or live configuration
-were sent during implementation. The portal remains an alternative, not a prerequisite for command-based configuration.
-
+The original provisioning checks covered eight mocked backend tests and two GUI tests. Credential-changing network recovery and commercial interoperability still require separate hardware checks. The integrated ESP32 0.3.4 bench results are in the [firmware guide](../hardware/esp32-simulator/README.md).
 
 Approach controls in both physical-module profiles are labelled Azimuth (RA/E–W) and Elevation (Dec/N–S), with Default / Reversed choices. Provisional UI convention: Default = positive (0), Reversed = negative (1). This does not assert a factory default or verified SkySafari mapping; raw interpretation remains visible in readback and confirmation. Manual jog mapping is unchanged.
 

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1196" height="505" viewBox="0 0 1196 505" role="img" aria-labelledby="title desc">
+<title id="title">ESP32 Wi-Fi controller to Celestron AUX port</title>
+<desc id="desc">Four signal paths through one quad buffer. UART1 drives and receives telescope traffic. UART2 and I²C remain available for the GPS, compass and clock.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#196879"/></marker></defs>
+<style>text{font-family:Arial,sans-serif;fill:#172c37}.title{font-weight:700;font-size:26px}.head{font-weight:700;font-size:20px}.txt{font-size:17px}.sub,.small{font-size:15px;fill:#394f59}.panel{fill:#edf6f6;stroke:#85a9ad}.wire{fill:none;stroke:#196879;stroke-width:2.5}</style>
+<rect width="1196" height="505" fill="white"/>
+<rect x="24" y="86" width="265" height="296" rx="8" class="panel"/>
+<rect x="366" y="86" width="424" height="296" rx="8" class="panel"/>
+<rect x="885" y="86" width="285" height="296" rx="8" class="panel"/>
+<text x="24" y="38" class="title">ESP32 Wi-Fi controller and AUX accessory interface</text>
+<text x="24" y="64" class="sub">USB-powered bench proposal  •  signals named from the accessory’s point of view</text>
+<text x="39" y="118" class="head">ESP32-WROOM-32</text>
+<text x="383" y="118" class="head">74HCT125 at regulated 5 V</text>
+<text x="900" y="118" class="head">Telescope AUX · 6P6C</text>
+<text x="39" y="157" class="txt">GPIO26 · UART1 RX</text>
+<text x="385" y="157" class="txt">3.3 V divider  ←  gate 3</text>
+<text x="900" y="157" class="txt">2   RX from bus</text>
+<path d="M 366 152 H 289" class="wire" marker-end="url(#arrow)"/>
+<path d="M 885 152 H 790" class="wire" marker-end="url(#arrow)"/>
+<text x="39" y="211" class="txt">GPIO25 · UART1 TX</text>
+<text x="385" y="211" class="txt">Gate 1  →  470 Ω</text>
+<text x="900" y="211" class="txt">4   TX to bus</text>
+<path d="M 289 206 H 366" class="wire" marker-end="url(#arrow)"/>
+<path d="M 790 206 H 885" class="wire" marker-end="url(#arrow)"/>
+<text x="39" y="265" class="txt">GPIO32 · claim low</text>
+<text x="385" y="265" class="txt">Gate 2, low or high-Z  →  470 Ω</text>
+<text x="900" y="265" class="txt">6   BUSY (shared)</text>
+<path d="M 289 260 H 366" class="wire" marker-end="url(#arrow)"/>
+<path d="M 790 260 H 885" class="wire" marker-end="url(#arrow)"/>
+<text x="39" y="319" class="txt">GPIO35 · BUSY input</text>
+<text x="385" y="319" class="txt">3.3 V divider  ←  gate 4</text>
+<text x="900" y="319" class="txt">6   BUSY (same pin)</text>
+<path d="M 366 314 H 289" class="wire" marker-end="url(#arrow)"/>
+<path d="M 885 314 H 790" class="wire" marker-end="url(#arrow)"/>
+<text x="40" y="363" class="small">GND common to AUX pin 5</text>
+<text x="382" y="363" class="small">GPIO32 also enables gate 1 during TX</text>
+<text x="900" y="363" class="small">1 unused  ·  3 is +12 V</text>
+<text x="24" y="418" class="head">Sensor connections</text>
+<text x="24" y="446" class="txt">GPIO16/17  ·  UART2 to M100 GNSS at 115200 baud      |      GPIO21/22  ·  I²C to QMC5883P and DS3231</text>
+<text x="24" y="482" class="sub">AUX pin 3 stays isolated for USB bench power. See the wiring table for IC pins, resistor values and connector view.</text>
+</svg>

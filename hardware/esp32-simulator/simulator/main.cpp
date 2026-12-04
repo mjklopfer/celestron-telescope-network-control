@@ -8,9 +8,10 @@
 #include <DNSServer.h>
 #include <Preferences.h>
 #include "aux_simulator.h"
+#include "bench_accessories.h"
 #include "portal_page.h"
 
-const char *IDENTITY = "COSMOS-SIM-AMW007-0.2.3.0, ESP32 simulator";
+const char *IDENTITY = "COSMOS-SIM-AMW007-0.3.4.0, ESP32 simulator";
 const char *AP_PASSWORD = "cosmossetup"; // Bench setup hotspot; no router credentials in source.
 WebServer web(80);
 DNSServer dns;
@@ -19,6 +20,7 @@ WiFiServer dataServer(2000), managementServer(3000);
 WiFiClient control, manager;
 WiFiUDP udp;
 AuxSimulator mount;
+BenchAccessories accessories;
 String apName, savedSSID, savedPassword, serialLine, managementLine, formToken;
 String savedMode = "station";
 String stagedSSID, stagedPassword;
@@ -48,6 +50,7 @@ String html(const String &value) {
 
 // Report connection and virtual encoder state without printing router credentials.
 void printStatus() {
+  Serial.println(accessories.status());
   Serial.printf("STATUS simulator=1 wifi=%d ip=%s setup_ap=%d clients=%d packets=%lu unknown=%lu az=%lu alt=%lu\n",
     (int)WiFi.status(), WiFi.localIP().toString().c_str(), setupAP ? 1 : 0,
     control && control.connected() ? 1 : 0, (unsigned long)packets,
@@ -82,7 +85,7 @@ void portal() {
     "padding:12px;box-sizing:border-box;width:100%;margin:8px 0}select{font:inherit;width:100%;padding:12px}"
     ".choice{display:block;margin:14px 0}.choice input{width:auto;margin-right:12px}"
     "[hidden]{display:none!important}.scanning{color:#ffcc66}small{color:#b9c9da}</style>"
-    "<h1>COSMOS telescope simulator</h1><p>Version 0.2.3. Simulated telescope only. No physical motors are connected.</p>";
+    "<h1>COSMOS telescope simulator</h1><p>Version 0.3.4. Virtual axes, GPS and RTC. No physical motors are connected.</p>";
   if (recoveryReason.length()) {
     page += "<section role='alert' style='border:2px solid #ff9b87;padding:16px'>"
       "<h2>Wi-Fi connection failed</h2><p>" + html(recoveryReason) + "</p>"
@@ -224,6 +227,7 @@ void configure() {
 
 // Release the single app client and stop all in-memory motion.
 void closeControl() {
+  accessories.clearTransaction();
   control.stop(); hadControl = false; frameUsed = 0; mount.stop();
   Serial.println("CLIENT_DISCONNECTED simulated movement stopped");
 }
@@ -254,8 +258,9 @@ void receiveByte(uint8_t byte) {
     if (sum == 0) {
       ++packets;
       control.write(frame, frameUsed); // Match the AUX bus echo seen on the real adapter.
-      uint8_t response[16];
+      uint8_t response[32];
       size_t length = mount.reply(frame, frameUsed, response);
+      if (!length) length = accessories.reply(frame, frameUsed, response);
       if (length) control.write(response, length);
       else {
         ++unknown;
@@ -271,6 +276,9 @@ void receiveByte(uint8_t byte) {
 // Staging belongs to this connection, is discarded on disconnect, and only save
 // persists. No AUX commands are generated. Never return passkeys via get all.
 String managementCommand(const String &line) {
+  if (line.startsWith("snapshot ")) return accessories.snapshotCommand(line, mount);
+  if (line == "sim status") return accessories.status();
+  if (line.startsWith("sim site ")) return accessories.setSite(line.substring(9));
   if (line == "get cosmos.wifi.config") return "1";
   if (line == "get wlan.ssid") return stagedSSIDSet ? stagedSSID : savedSSID;
   if (line.startsWith("set ") || line == "save") {
@@ -331,6 +339,7 @@ void serviceManagement() {
 // Initialize network/storage services and choose saved connection or recovery setup.
 void setup() {
   Serial.begin(115200);
+  accessories.begin();
   pinMode(0, INPUT_PULLUP);
   WiFi.persistent(false); WiFi.setAutoReconnect(false);
   WiFi.mode(WIFI_STA); WiFi.disconnect(false); WiFi.setSleep(false);
@@ -369,7 +378,7 @@ void setup() {
   web.on("/configure", HTTP_POST, configure);
   web.on("/scan", HTTP_GET, scanNetworks);
   web.onNotFound(portal);
-  Serial.println("BOOT COSMOS ESP32 sham telescope v0.2.3 -- no physical telescope connection");
+  Serial.println("BOOT COSMOS ESP32 sham telescope v0.3.4 -- no physical telescope connection");
   if (recoveryBoot) Serial.println("RECOVERY_BOOT staying in setup until configuration is corrected");
   if (!recoveryBoot && savedMode != "hotspot" && savedSSID.length()) {
     WiFi.begin(savedSSID.c_str(), savedPassword.c_str());
@@ -382,6 +391,7 @@ void setup() {
 // Service networking, recovery deadlines and simulated motion without an AUX interface.
 void loop() {
   uint32_t now = millis();
+  accessories.service(now, mount.settings);
   mount.tick((now - lastTick) / 1000.0); lastTick = now;
   web.handleClient();
   if (setupAP) dns.processNextRequest();
@@ -417,6 +427,7 @@ void loop() {
     if (c == '\n') {
       serialLine.trim();
       if (serialLine == "STATUS") printStatus();
+      else if (serialLine.startsWith("snapshot ")) Serial.println(accessories.snapshotCommand(serialLine, mount));
       else if (serialLine == "SETUP") startSetup();
       else if (serialLine == "RESET_WIFI") {
         if (storageOK && settings.clear()) { Serial.println("WIFI_SETTINGS_CLEARED"); restartAt = now + 200; }

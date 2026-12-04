@@ -1,5 +1,10 @@
 # Validation and remaining checks
 
+## ESP32 bench acceptance, December 3, 2026
+
+Both Bridge transports returned the GPS site with firmware 0.3.4. Explicit synchronization set the DS3231 from GPS and verified the readback. EEPROM generation 8 retained the selected time-zone and DST bytes through an ESP32 reboot. Motor responses came from the virtual axes. The [test catalog](../hardware/esp32-simulator/README.md#source-and-verification) includes host tests and repeatable hardware checks.
+
+
 ## 2026-12-03 Bridge AUX address survey
 
 The installed mount answered firmware queries at both motor addresses and at the NexStar+ hand-controller address. The other nine cataloged addresses timed out on that query. The [coverage table and capture](DIAGNOSTIC-COVERAGE.md#december-3-aux-results-on-the-installed-mount) identify the individual addresses and the additional reads performed. The trace-decoder regression replays the captured hand-controller version payload and checks that a motor command originating from the same controller still appears as a request.
@@ -438,9 +443,7 @@ Tk socket access; they neither move the mount nor reset the idle-release timer.
 Windows visual review was completed for the connection/profile/network panel.
 Final connection-state refinements were verified by offline GUI tests. No new
 physical telescope movement, settings write or credential upload was performed.
-Commercial provisioning, ESP32 0.2.3 compilation/flash, physical ESP32 AUX
-transport and fresh macOS visual validation remain unverified. Pi deployment
-results will be recorded after installation of this committed release.
+This release check excluded commercial provisioning, ESP32 flashing, physical AUX and a fresh macOS visual run. The following section records Pi installation.
 
 ### Raspberry Pi deployment and final state-indicator refinement
 

@@ -1,5 +1,7 @@
 # Alternative interfaces and ESP32 compatibility plan
 
+For the December 2026 review of HBG3 v9.20, including AUX queue diagnostics, GPS responder ownership, GNSS startup and the browser installer, see the [firmware review](HBG3-FIRMWARE-REVIEW.md).
+
 Research checkpoint: 2026-11-18. These are implementations and conventions,
 not formal certification standards. No physical AUX compliance or HomeBrew
 interoperability has been verified by this project.

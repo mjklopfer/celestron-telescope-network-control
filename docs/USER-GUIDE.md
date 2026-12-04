@@ -2,6 +2,18 @@
 
 If your telescope is connected to a Raspberry Pi by USB through a NexStar+ hand controller, use the [USB-over-Wi-Fi helper guide](NEXSTAR-USB-ADAPTER.md). It shows which address to enter in the Bridge, how to select its transport, and how to verify a handset reply before enabling motion.
 
+## Use the ESP32 as a bench telescope
+
+Select the bench device's current address as the upstream and choose the matching Direct AUX or legacy transport. The motor encoders are simulated. The GNSS receiver, magnetometer, RTC and EEPROM are physical.
+
+- Poll the GPS through the Bridge with `python hardware/esp32-simulator/bridge_gps.py BRIDGE_IP`. Add `--sync-rtc` to set and verify the DS3231 from valid GPS UTC.
+- Save settings with `python hardware/esp32-simulator/setup_snapshot.py SIMULATOR_IP save`. Use `read` for the fix, age and mount settings, or `pointing` for the separate encoder and compass comparison.
+- Set Pacific standard time with `zone --zone-byte 0xF8 --dst 0`. Choose DST 1 for daylight time. GPS and the RTC keep UTC.
+
+The [firmware guide](../hardware/esp32-simulator/README.md) lists the network ports, commands and repeatable checks.
+
+## Wi-Fi module setup
+
 For modern adapter Wi-Fi setup, see [commercial SkyPortal provisioning versus
 emulated-module captive setup pages](INTERFACE-MODES.md#commercial-versus-emulated-wi-fi-provisioning).
 Use the applicable module or firmware procedure; legacy WiFly provisioning is
@@ -1085,11 +1097,7 @@ negotiated automatically using a method supported by both device and router.
 This is not a claim of WPA3-only, WEP or Enterprise support. Quotes, backslashes
 and control characters are currently rejected rather than guessing escaping rules.
 
-Our ESP32 source v0.2.3 implements the management configuration capability and
-uses the same saved record as the captive portal. Some emulated modules offer
-captive Wi-Fi setup pages as an alternative; the project includes our ESP32
-portal code. Existing v0.2.2 firmware does not support desktop provisioning:
-use its portal until the new firmware has been compiled, tested and uploaded.
+ESP32 firmware 0.2.3 introduced staged Wi-Fi configuration using the captive portal's saved record. Version 0.2.2 uses the portal. The current 0.3.4 bench firmware has been compiled, uploaded and tested with both Bridge profiles.
 
 Desktop writes stage SSID/passkey and enable DHCP, check staged SSID readback,
 then save. On our ESP32, station mode is selected in software and saving schedules
@@ -1106,10 +1114,9 @@ module switch to WLAN, then join that router network on the controlling device.
 The switch chooses network mode, not encryption.
 Reference: https://celestron-site-support-files.s3.amazonaws.com/support_files/93973_Celestron%20SkyPortal%20WiFi%20Accessory_Manual_5LANG_Web.pdf
 
-Validation: eight mocked backend tests and two focused GUI tests pass; lint passes.
-ESP32 compilation, upload, actual configuration/network recovery and commercial
-module interoperability remain unverified. No credentials or live configuration
-were sent during implementation. The captive portal remains an optional alternative on supported emulated modules.
+The original provisioning checks covered eight mocked backend tests and two GUI tests. Credential changes, network recovery after provisioning and commercial-module interoperability still need separate hardware acceptance. See [bench validation](../hardware/esp32-simulator/README.md#hardware-acceptance-on-december-3-2026).
+
+The captive portal remains an optional alternative on supported emulated modules.
 
 
 ## Module selection and bridge restart
