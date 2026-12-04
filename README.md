@@ -265,6 +265,7 @@ xvfb-run -a python -m unittest discover -v
 Automated checks use fakes/loopback and do not command real telescope movement.
 [Release notes](docs/RELEASE-1.1.md), [validation](docs/VALIDATION.md) and the
 [roadmap](docs/DEVELOPMENT-ROADMAP.md) record implemented, tested and pending work.
+The [hardware coverage table](docs/DIAGNOSTIC-COVERAGE.md#december-3-aux-results-on-the-installed-mount) lists the replies for all 12 AUX addresses queried on the installed telescope, including the NexStar+ hand controller.
 Commercial modern-module provisioning, ESP32 0.2.3 build/flash and physical AUX
 integration remain unverified. See the [ESP32 project](hardware/esp32-simulator/README.md)
 and [HomeBrew research](docs/HOMEBREW-INTERFACES.md).

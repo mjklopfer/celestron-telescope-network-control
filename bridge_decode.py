@@ -35,6 +35,10 @@ def describe_aux(frame):
     src, dst, cmd = frame[2:5]
     data = frame[5:-1]
     reply = src not in (0x20, 0x04, 0x0d) and dst in (0x20, 0x04, 0x0d)
+    # A hand controller can also answer a version query from the control app.
+    # The request/echo has no payload; the validated reply has 2 or 4 bytes.
+    if cmd == 0xfe and src in (0x04, 0x0d) and dst == 0x20:
+        reply = len(data) in (2, 4)
     device = src if reply else dst
     label = f'{NODES.get(src, f"Device 0x{src:02X}")} → {NODES.get(dst, f"Device 0x{dst:02X}")}: '
     name = 'Read firmware version' if cmd == 0xfe else (

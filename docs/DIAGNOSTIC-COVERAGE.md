@@ -1,6 +1,20 @@
 # Diagnostic coverage and live verification
 
-Development and hardware polling were performed from the Windows local Python application on 2026-11-16.
+The December 3 Pi survey covers every device address in the Bridge's version-query catalog. The November 16 Windows run below covers additional WiFly and motor diagnostics on the installed mount.
+
+## December 3 AUX results on the installed mount
+
+Each of the 12 cataloged device addresses received one GET_VER (`0xFE`) request. Three returned a matching payload. The survey also sampled selected settings and positions. [Timestamped session record and raw replies](https://github.com/mjklopfer/telescope-optical-tracking-control/tree/8c1eb5c/docs/evidence/2026-12-03-native-backlash)
+
+| AUX destination | Version reply | Other evidence from this session |
+| --- | --- | --- |
+| Azimuth motor `0x10` | `05 18` (5.24) | Position, backlash 13/13, autoguide rate and GoTo approach replied. |
+| Elevation motor `0x11` | `05 18` (5.24) | Position, backlash 17/17, autoguide rate and GoTo approach replied. |
+| NexStar+ hand controller `0x0D` | `05 22 08 11` (5.34.2065 in Bridge formatting) | GET_VER is the only direct read addressed to this device in the probe catalog. This address also originated rate-9 motor requests. Those opcodes were addressed to the motors. |
+| GPS `0xB0`, RTC `0xB2` | No reply | Their separate date reads also received no reply. |
+| Main board `0x01`, legacy hand controller `0x04`, focuser `0x12`, Wi-Fi `0xB5`, battery `0xB6`, charger `0xB7`, light `0xBF` | No reply | Version only. WiFly network connectivity was independently confirmed. |
+
+“No reply” records a timeout for that destination and command on this configuration. Accessory presence and support on other firmware remain unknown. The physical hand controller's serial API is a separate interface. Hand-controller alignment, site and time functions have no verified direct AUX mapping at `0x0D` in this catalog. Firmware readback verifies stored backlash settings; optical response to finite GoTo and persistence after power cycling still need separate tests.
 
 ## Modes
 
@@ -32,7 +46,7 @@ excluded. AUX commands of unknown purpose and modern accessory-specific operatio
 without a verified device/decoder are excluded. These exclusions are not evidence
 that the endpoints do not exist.
 
-## Actual COSMOS results
+## November 16 COSMOS results
 
 - WiFly RN-171 firmware 2.40-CEL answered all 24 WiFly queries in the expanded run.
 - Both motor controllers returned version 5.24 and position/backlash/approach values.

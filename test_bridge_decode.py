@@ -9,6 +9,14 @@ def frame(src, dst, command, data=b''):
 
 
 class DecodeTests(unittest.TestCase):
+    def test_hand_controller_as_version_responder_and_as_motor_client(self):
+        for controller in (0x04, 0x0d):
+            self.assertIn('version request/echo', describe_aux(frame(0x20, controller, 0xfe)))
+            self.assertIn('version reply: 5.34.2065', describe_aux(
+                frame(controller, 0x20, 0xfe, bytes.fromhex('05 22 08 11'))))
+            self.assertIn('Move negative request/echo: speed level 9', describe_aux(
+                frame(controller, 0x10, 0x25, bytes([9]))))
+
     def test_targets_are_not_tracking_rates_or_encoder_resets(self):
         self.assertIn('GoTo fast', describe_aux(frame(32, 16, 2, b'\x40\x00\x00')))
         self.assertIn('90.000000° raw motor angle', describe_aux(frame(32, 16, 2, b'\x40\x00\x00')))

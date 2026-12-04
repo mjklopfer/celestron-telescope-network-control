@@ -1,5 +1,11 @@
 # Validation and remaining checks
 
+## 2026-12-03 Bridge AUX address survey
+
+The installed mount answered firmware queries at both motor addresses and at the NexStar+ hand-controller address. The other nine cataloged addresses timed out on that query. The [coverage table and capture](DIAGNOSTIC-COVERAGE.md#december-3-aux-results-on-the-installed-mount) identify the individual addresses and the additional reads performed. The trace-decoder regression replays the captured hand-controller version payload and checks that a motor command originating from the same controller still appears as a request.
+
+Windows `python -m unittest discover` completed with 279 passes and four skips. An offline comparison of `celestron_probe.NODES` with the capture confirmed one version request for each catalog address among the 24 recorded reads.
+
 ## 2026-12-02 supervised recovery from a silent TCP session
 
 `test_bridge_service.PersistentBridgeServiceTests.test_acknowledged_socket_with_silent_encoders_reconnects`
