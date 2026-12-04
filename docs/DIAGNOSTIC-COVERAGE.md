@@ -16,6 +16,27 @@ Each of the 12 cataloged device addresses received one GET_VER (`0xFE`) request.
 
 “No reply” records a timeout for that destination and command on this configuration. Accessory presence and support on other firmware remain unknown. The physical hand controller's serial API is a separate interface. Hand-controller alignment, site and time functions have no verified direct AUX mapping at `0x0D` in this catalog. Firmware readback verifies stored backlash settings; optical response to finite GoTo and persistence after power cycling still need separate tests.
 
+## NexStar+ USB position, GoTo and Sync coverage
+
+The Pi queried the Cosmos hand controller over its USB serial port at 9600 baud, 8N1 on December 3, 2026 at 19:11 Pacific (03:11 UTC December 4). The echo `Kq` returned `q#`. Alignment query `J` returned bytes `00 23`, meaning unaligned. The following four reads returned correctly formatted replies in the same session.
+
+| Read | Coordinate pair | Actual USB reply |
+| --- | --- | --- |
+| `E` | Standard RA/Dec | `8000,0000#` |
+| `e` | Precise RA/Dec | `80000000,00000000#` |
+| `Z` | Standard azimuth/altitude | `EA6A,26B5#` |
+| `z` | Precise azimuth/altitude | `EA6A7A00,26B52D00#` |
+
+Both standard reads match the upper 16 bits of the corresponding precise fields. With the handset unaligned, azimuth/altitude is relative to power-on and the RA/Dec reply does not establish sky pointing. For a four-digit field, multiply the unsigned hex value by 360/2^16 to get degrees. For an eight-digit field, scale the full value by 360/2^32. Its upper 24 bits are significant.
+
+| Documented operation | Standard | Precise | Cosmos USB hardware test |
+| --- | --- | --- | --- |
+| GoTo RA/Dec | `R` | `r` | Pending. Requires handset alignment. |
+| GoTo azimuth/altitude | `B` | `b` | Pending. Verify final position independently of command acknowledgement. |
+| Sync to a centered reference star | `S` | `s` | Pending. Changes the handset's pointing reference. |
+
+The uppercase and lowercase commands have different field widths. GoTo and Sync accept comma-separated hexadecimal fields and return `#`. This record covers the handset serial interface; hardware tests through Wi-Fi/AUX are recorded separately above. [Celestron NexStar Communication Protocol, pp. 1–2](https://s3.amazonaws.com/celestron-site-support-files/support_files/1154108406_nexstarcommprot.pdf)
+
 ## Modes
 
 Normal diagnostics polls the core WiFly, motor, and optional GPS/RTC fields.
