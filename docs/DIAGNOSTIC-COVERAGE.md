@@ -37,6 +37,24 @@ Both standard reads match the upper 16 bits of the corresponding precise fields.
 
 The uppercase and lowercase commands have different field widths. GoTo and Sync accept comma-separated hexadecimal fields and return `#`. This record covers the handset serial interface; hardware tests through Wi-Fi/AUX are recorded separately above. [Celestron NexStar Communication Protocol, pp. 1–2](https://s3.amazonaws.com/celestron-site-support-files/support_files/1154108406_nexstarcommprot.pdf)
 
+## Full NexStar hand-controller serial protocol review
+
+Reviewed all eight pages of [Celestron's NexStar Communication Protocol](https://s3.amazonaws.com/celestron-site-support-files/support_files/1154108406_nexstarcommprot.pdf) against the December 3, 2026 Cosmos USB sessions. The table covers the command families in that edition. A verified read means the handset returned a reply of the expected format. The unaligned position test above did not verify sky accuracy. The PDF predates the Cosmos entry in the [INDI model table](https://github.com/indilib/indi/blob/master/drivers/telescope/celestrondriver.cpp).
+
+| PDF pages | Commands reviewed | Evidence on this USB connection |
+| --- | --- | --- |
+| 1 | Position `E/e`, `Z/z` | All four replied. Raw capture above. |
+| 1–2 | GoTo `R/r`, `B/b` and Sync `S/s` | Pending hardware verification. |
+| 2 | Native tracking mode `t/T` | Read `t` returned Off. The setter `T` is untested. |
+| 2–4 | `P` fixed- and variable-rate slews, both signs on both axes | All eight forms and the fixed-rate zero Stop await USB motion tests. Check interaction with native tracking. |
+| 4–5 | Handset site `w/W` and local time `h/H` | Reads and writes unverified over USB. Their source is the handset's stored state. |
+| 5–6 | `P` GPS link status, latitude, longitude, date, year and UTC time | USB accessory replies unverified. The earlier direct AUX survey timed out on GPS version and date. |
+| 6–7 | `P` RTC date, year and time, each with read and write forms | Celestron specifies the CGE clock for this family. Applicability to Cosmos is unestablished. |
+| 7–8 | Handset firmware `V`, model `m`, echo `K`, alignment `J`, GoTo status `L` | All five replied. Observed firmware 5.34 and model 21 (Cosmos). `J` returned binary zero. `L` returned ASCII `0`. |
+| 8 | `P` device firmware query, GoTo cancel `M` | USB pass-through and GoTo cancellation unverified. The AZ and EL firmware replies recorded above came through the Bridge's direct AUX connection. |
+
+**Serial driver requirements from page 8.** Keep one request outstanding and allow up to 3.5 seconds for a handset reply when a downstream device is slow. Validate the expected payload length and the trailing `#`, including for binary replies. A failed `P` transaction may return an extra byte before the terminator. Discard its payload and consume the terminator before issuing another request. A motion test must distinguish canceling a GoTo (`M`) from stopping a manual axis slew (rate zero) and verify that the mount actually stopped. These USB behaviors remain integration tests for a future Bridge serial transport.
+
 ## Modes
 
 Normal diagnostics polls the core WiFly, motor, and optional GPS/RTC fields.
