@@ -1,9 +1,10 @@
-# NexStar USB handset adapter
+# NexStar+ USB over Wi-Fi helper for the Control Bridge
 
 Connect the Pi to the USB port on the bottom of the powered NexStar+ handset. The standalone program exposes a TCP telescope endpoint for the existing Control Bridge. Both transport modes use the same real motor processors. The adapter verifies the handset with an echo, firmware read and model read each time it opens the serial port.
 
 ```text
-dashboard → Control Bridge → adapter TCP endpoint → 9600 8N1 USB serial → handset → mount
+Control Bridge on a remote computer → Wi-Fi LAN → Pi helper → USB → NexStar+ → mount
+Control Bridge on the same Pi       → localhost → Pi helper → USB → NexStar+ → mount
 ```
 
 ## Find the handset and start the adapter
@@ -13,19 +14,43 @@ The script runs directly with Python 3.7+ and pySerial 3.4+. On Raspberry Pi OS 
 ```sh
 python3 nexstar_usb_adapter.py list
 python3 nexstar_usb_adapter.py probe
-python3 nexstar_usb_adapter.py serve --mode direct-aux --bind 127.0.0.1 --port 2001
 ```
 
 `list` enumerates ports without opening them. Automatic probing checks Prolific USB serial candidates. For another chipset or multiple responding handsets, pass `--device /dev/serial/by-id/...` (or a Windows COM port) to probe or serve. Prefer the stable device path printed by `probe`. A session pins the selected device path, model and firmware. Each TCP owner gets a fresh serial handshake.
+
+## Connect a Bridge over Wi-Fi or localhost
+
+Start with a read-only session. Run the **serve** command on the Pi from the Bridge checkout, using one of the examples below. If the helper already runs as a service, configure that instance using the service section below. Only one instance should own the selected handset.
+
+| Where the Control Bridge runs | Serve command on the USB-connected Pi | Telescope host and port in the Bridge |
+| --- | --- | --- |
+| Another computer on the same trusted Wi-Fi LAN | `python3 nexstar_usb_adapter.py serve --mode direct-aux --bind 192.168.1.209 --port 2001 --read-only` | Pi's Wi-Fi address, port **2001**. Replace the example address in both places with the Pi's current address. |
+| On the USB-connected Pi | `python3 nexstar_usb_adapter.py serve --mode direct-aux --bind 127.0.0.1 --port 2001 --read-only` | **127.0.0.1**, port **2001**. |
+
+Before connecting the Bridge, run this on the **Bridge computer** from its checkout. For the same-Pi case substitute `127.0.0.1`. The first query reads the helper's access mode. The second reaches the physical handset.
+
+```sh
+python3 nexstar_usb_adapter.py query --host 192.168.1.209 --port 2001 --command '?'
+python3 nexstar_usb_adapter.py query --host 192.168.1.209 --port 2001 --command m
+```
+
+Expect `HC1 RO` for the read-only helper. On the tested Cosmos, the model query printed hex `15` (decimal 21). When both succeed, connect the Bridge to that same host and port using the matching transport below. Its startup check reads firmware and encoder position from **both** motors. For operational use, disconnect the test client and restart the helper without `--read-only` before connecting the Bridge. To return to the telescope's Wi-Fi module, stop tracking and select its original Bridge profile.
 
 | Adapter mode | Bridge profile transport | Behavior |
 | --- | --- | --- |
 | `direct-aux` | `direct-aux` (null Bridge) | Checksummed AUX data stream including an adapter identity frame at connection. |
 | `legacy-wifly` | `legacy-wifly` | Same motor protocol, plus `*HELLO*` and read-only WiFly command mode (`$$$`, `ver`, `exit`). Configuration writes are rejected. |
 
-Use **127.0.0.1:2001** as the telescope endpoint when both programs run on the Pi. With this profile the Pi launchers use loopback for the Bridge motor link and the dashboard still serves its web page on the LAN. For a LAN telescope endpoint, bind the adapter explicitly to the Pi's LAN IP, then enter that IP and port 2001 on the Bridge. LAN listeners permit clients on that network to control motion; choose a trusted interface. Port 2001 avoids the existing Bridge listener. Use a saved endpoint for localhost or scan the explicitly selected LAN port from the Bridge.
+The helper accepts TCP connections on the selected interface. A motion-enabled LAN listener is accessible to clients that can reach that port. Port 2001 keeps it separate from the Bridge's usual downstream listener on port 2000. For LAN discovery, scan the helper's port explicitly. For localhost, use a saved profile. The Pi dashboard can still serve its web page over Wi-Fi when its motor link uses localhost.
 
 Use one active telescope route at a time. Selecting the USB profile transfers control to the wired path. Merely starting the adapter leaves the current Bridge route intact. A second connection to the occupied adapter is closed. To query a connected system use the downstream Bridge's available client slot, or use the existing client's AUX stream.
+
+| Symptom | Check |
+| --- | --- |
+| `probe` lists no confirmed handset | Check mount power, use a USB data cable, and run `list`. If the port appears, try its explicit `--device` path and check the user's serial-port permissions. |
+| Local query works but the remote computer cannot connect | Check the helper's reported listening address. For remote access it must bind to the Pi's LAN address. Check the IP, port, and LAN firewall from the Bridge computer. |
+| A second client connects and immediately closes | Check whether the Bridge already owns the adapter. Release that connection before a standalone query. |
+| Model read succeeds but the Bridge remains unready | Check both motor firmware and encoder replies in Bridge diagnostics. A model reply confirms the handset connection only. |
 
 ## Optional Pi user service
 

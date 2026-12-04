@@ -1,5 +1,7 @@
 # User guide: Celestron Telescope Network Control
 
+If your telescope is connected to a Raspberry Pi by USB through a NexStar+ hand controller, use the [USB-over-Wi-Fi helper guide](NEXSTAR-USB-ADAPTER.md). It shows which address to enter in the Bridge, how to select its transport, and how to verify a handset reply before enabling motion.
+
 For modern adapter Wi-Fi setup, see [commercial SkyPortal provisioning versus
 emulated-module captive setup pages](INTERFACE-MODES.md#commercial-versus-emulated-wi-fi-provisioning).
 Use the applicable module or firmware procedure; legacy WiFly provisioning is
