@@ -129,3 +129,10 @@ The four jog directions worked at both rate types in each transport. Every post-
 In the first finite-target sequence, the test sent Stop on entry into a 0.004° band or after three seconds. The follow-up let the motor controller report completion and checked the settled position before sending Stop. All eight follow-up moves reported done, with absolute residuals from 0.003691° to 0.019677°. The sampled status never showed busy. Use fresh, settled encoder readback to evaluate small-target accuracy. The largest residual occurred on a legacy-mode azimuth move. These readings measure motor encoder position. Optical pointing, native tracking during a jog, sky-coordinate GoTo/Sync and physical USB removal during motion need their own tests.
 
 The last return requested the original encoder positions on both axes. The measured final offsets were −0.010664° azimuth and −0.018497° elevation. The Wi-Fi route and dashboard were restored with fresh feedback and optical output off. [Per-trial encoder evidence](evidence/2026-12-04-usb-motion.jsonl)
+
+
+### What passed in the GoTo repeat
+
+**Hand-controller USB command transport passed the bounded GoTo checks.** The 08:01 UTC repeat used the real Cosmos motors with firmware backlash read back as AZ 13/13 and EL 17/17. All eight slow finite commands reached completion, drove the intended axis in the requested direction and produced settled encoder readings. Both Bridge transports returned both cleanup Stop replies.
+
+**Return and settling accuracy remains a mount investigation.** Three of eight moves settled within 0.006°, compared with one of eight in the earlier run. Every repeat crossed its requested endpoint in the direction of travel. The worst absolute residual was 0.021822° on azimuth. These are encoder observations. Compare the same approaches under controlled gear loading with optical centroid readings to distinguish motor settling from lost motion at the telescope. Firmware compensation, mechanical backlash and final approach are hypotheses. Handset stability during idle operation is a separate test. [Repeat measurements](evidence/2026-12-04-usb-goto-repeat.jsonl)

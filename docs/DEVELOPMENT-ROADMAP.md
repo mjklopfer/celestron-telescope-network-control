@@ -6,6 +6,7 @@ Raspberry Pi systems, before additional interfaces or unattended tracking.
 ## AUX opcode integration and hardware verification
 
 - [x] Identify a USB handset and read both real motor controllers through a separate adapter in legacy WiFly and direct AUX modes. [Setup, HC1 command reference and hardware evidence](NEXSTAR-USB-ADAPTER.md)
+- [ ] Measure the difference between settled encoder position and optical pointing after a small reversal. Repeat under controlled approach direction and gear loading, with saved firmware backlash settings and synchronized centroid samples. Record signed outward and return errors separately. [USB command transport passed on the real mount](NEXSTAR-USB-ADAPTER.md#what-passed-in-the-goto-repeat).
 - [ ] Validate bounded physical USB motion on each axis, including Stop, disconnect during motion, native GoTo cancellation, and agreement between encoder and optical displacement.
 
 - [x] Record version-query results for all 12 cataloged AUX addresses on the installed mount. Both motor processors and the NexStar+ hand controller responded. [Per-device results](DIAGNOSTIC-COVERAGE.md#december-3-aux-results-on-the-installed-mount)

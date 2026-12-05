@@ -544,3 +544,16 @@ deployed Buster Python 3.7 interpreter: unrelated modern-language/library tests
 require the documented side-by-side Python 3.10+ application environment, and
 GUI tests require a display. A one-hour repeated-outage soak remains an
 acceptance item.
+
+
+## Wi-Fi persistence with handset detached from the mount
+
+On December 4, 2026, the operator detached the NexStar+ from the telescope, left handset USB connected to the computer and reported a solid WiFly light. The Pi's Bridge management endpoint remained available while its telescope connection timed out. Both encoders last replied on the preceding connection at 00:11:28 Pacific. LAN checks from the Pi and Windows could not initially reach either historical WiFly address. The router retained records for both addresses. The cause of the outage and what prompted the module to rejoin were undetermined.
+
+The same running Bridge process reconnected to the physical mount at 192.168.1.231:2000. From 00:20:30 through 00:30:30 Pacific, all 301 dashboard samples taken two seconds apart reported fresh feedback from both axes. There were zero upstream retries or dashboard reconnects during that window. The Bridge trace recorded 2,248 azimuth and 2,299 elevation position replies. The longest gap between outgoing motor-controller packets was 1.005 seconds. The longest gaps between encoder replies were 3.729 seconds on azimuth and 2.346 seconds on elevation. No movement commands were observed. The dashboard was polling normally and the idle heartbeat was enabled at two seconds. A keepalive-only soak and an independent test of the detached handset remain separate experiments.
+
+## Raspberry Pi 5 replacement controller
+
+On December 4, 2026, the replacement Pi 5 ran the pi-top's Bridge code on Trixie with a 32-bit userspace. The Bridge, profile and management suites passed all 55 checks on the Pi 5. The dashboard reached the Bridge management endpoint. The WiFly endpoint was unreachable at the time of that check, so physical motor feedback remained unverified. The optional NexStar USB adapter was installed and left disabled with the handset detached.
+
+The deployment checkpoint preserves the Bridge sources and handset helper from the replacement for comparison with future changes. [Bridge checkpoint](https://github.com/mjklopfer/celestron-telescope-network-control/commit/3b273efe22ff98e549218e0cc95b4e4771970faf) · [Companion dashboard checkpoint](https://github.com/mjklopfer/telescope-optical-tracking-control/commit/1c5f6f18ec98f04cd4e23090f5e6581569cbd101)

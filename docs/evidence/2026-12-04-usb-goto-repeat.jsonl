@@ -1,0 +1,28 @@
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [0, 0]}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "origin", "mode": "direct-aux", "positions": [0, 0]}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "backlash_readback", "values": {"16": [13, 13], "17": [17, 17]}}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [3580, 0]}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "autonomous_finite", "axis": 16, "start": 0, "target": 2563, "end": 3580, "peak_travel_deg": 0.056198, "observed_busy": false, "reported_done": true, "residual_deg": 0.021822, "within_tolerance": false}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16777034, 0]}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "autonomous_finite", "axis": 16, "start": 3580, "target": 0, "end": 16777034, "peak_travel_deg": 0.057271, "observed_busy": false, "reported_done": true, "residual_deg": -0.003905, "within_tolerance": true}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16777034, 3265]}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "autonomous_finite", "axis": 17, "start": 0, "target": 2563, "end": 3265, "peak_travel_deg": 0.055125, "observed_busy": false, "reported_done": true, "residual_deg": 0.015063, "within_tolerance": false}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16777034, 16777200]}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "autonomous_finite", "axis": 17, "start": 3265, "target": 0, "end": 16777200, "peak_travel_deg": 0.05549, "observed_busy": false, "reported_done": true, "residual_deg": -0.000343, "within_tolerance": true}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "stationary", "range_counts": [0, 0], "end": [16777034, 16777200]}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "final", "offset_deg": [-0.003905, -0.000343]}
+{"run": "20261204T080145Z", "transport": "direct-aux", "event": "bridge_cleanup", "replies": {"16": true, "17": true}, "errors": []}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16777034, 16777200]}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "origin", "mode": "legacy-wifly", "positions": [16777034, 16777200]}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "backlash_readback", "values": {"16": [13, 13], "17": [17, 17]}}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [3381, 16777200]}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "autonomous_finite", "axis": 16, "start": 16777034, "target": 2381, "end": 3381, "peak_travel_deg": 0.055103, "observed_busy": false, "reported_done": true, "residual_deg": 0.021458, "within_tolerance": false}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776752, 16777200]}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "autonomous_finite", "axis": 16, "start": 3381, "target": 16777034, "end": 16776752, "peak_travel_deg": 0.056906, "observed_busy": false, "reported_done": true, "residual_deg": -0.006051, "within_tolerance": false}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776752, 3414]}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "autonomous_finite", "axis": 17, "start": 16777200, "target": 2547, "end": 3414, "peak_travel_deg": 0.055811, "observed_busy": false, "reported_done": true, "residual_deg": 0.018604, "within_tolerance": false}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776752, 16777134]}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "autonomous_finite", "axis": 17, "start": 3414, "target": 16777200, "end": 16777134, "peak_travel_deg": 0.055833, "observed_busy": false, "reported_done": true, "residual_deg": -0.001416, "within_tolerance": true}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "stationary", "range_counts": [0, 0], "end": [16776752, 16777134]}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "final", "offset_deg": [-0.006051, -0.001416]}
+{"run": "20261204T080145Z", "transport": "legacy-wifly", "event": "bridge_cleanup", "replies": {"16": true, "17": true}, "errors": []}
