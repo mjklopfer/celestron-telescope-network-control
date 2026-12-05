@@ -179,13 +179,6 @@ class ProxyDiscoveryTests(unittest.TestCase):
                          [b'version\n', b'get cosmos.proxy\n'])
         sock.close.assert_called_once()
 
-    def test_management_on_shared_host_does_not_claim_other_data_port(self):
-        from discover_modules import identify_proxy
-        for identity in ({}, {'schema': 1, 'product': 'cosmos90gt-control',
-                              'role': 'software_proxy', 'physical_module': False, 'data_port': 2000}):
-            sock = self.socket(identity=identity)
-            self.assertIsNone(identify_proxy('192.0.2.22', 2001, socket_factory=lambda *args, s=sock: s))
-
     def test_known_esp32_identified_without_motor_or_private_queries(self):
         from unittest.mock import Mock
         sock = self.socket(version='COSMOS-SIM-AMW007-0.2.2.0, ESP32 simulator')

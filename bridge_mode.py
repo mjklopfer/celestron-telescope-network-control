@@ -651,7 +651,7 @@ class Bridge:
                         if not self.route_still_matches_listener():
                             raise ConnectionError(
                                 f'Local Bridge address {self.bind_host} is no longer the '
-                                'telescope route address; restart on the current LAN address') from error
+                                'telescope route address; restart on the current LAN address')
                     next_advert = now + 1
                 sockets = self.listeners + [self.upstream]
                 sockets += [s for s in (self.client, self.manager) if s]

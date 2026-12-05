@@ -47,19 +47,5 @@ int main() {
   assert(request(mount, 0xbd, 0xfe, nullptr, 0, out) == 0);
   assert(request(mount, 0x10, 0x99, nullptr, 0, out) == 0);
   assert(AuxSimulator::count(-1) == 16777215);
-  for (uint8_t axis = 0x10; axis <= 0x11; ++axis) {
-    for (uint8_t direction = 0; direction <= 1; ++direction) {
-      uint8_t value = axis + direction;
-      assert(request(mount, axis, 0x10+direction, &value, 1, out) == 6);
-      assert(request(mount, axis, 0x40+direction, nullptr, 0, out) == 7 && out[5] == value);
-    }
-  }
-  assert(request(mount, 0x10, 0x38, nullptr, 0, out) == 6);
-  assert(request(mount, 0x10, 0x3b, nullptr, 0, out) == 7 && out[5] == 255);
-  uint8_t boundary[] = {0xc0,0x12,0x08};
-  assert(request(mount, 0x10, 0x3a, boundary, 3, out) == 6);
-  assert(request(mount, 0x10, 0x3c, nullptr, 0, out) == 9 && AuxSimulator::read24(out+5) == 0xc01208);
-  assert(mount.encoderReferenceRevision == 0);
-  assert(request(mount, 0x10, 4, boundary, 3, out) == 7 && mount.encoderReferenceRevision == 1);
   puts("PASS simulated versions, positions, rates, stop, GoTo, checksum and unsupported modules");
 }

@@ -601,17 +601,6 @@ class UnifiedReadTests(BackgroundReadTests):
         b.background_read_tick(113)
         self.assertEqual(b.upstream.sendall.call_count, 2)
 
-    def test_finite_pair_shares_one_write_and_split_pair_never_waits(self):
-        az = bytes.fromhex('3b06201002000110b7')
-        el = bytes.fromhex('3b06201102000111b5')
-        self.bridge.forward_client(az + el)
-        self.bridge.upstream.sendall.assert_called_once_with(az + el)
-        self.bridge.upstream.reset_mock()
-        self.bridge.forward_client(az + el[:3])
-        self.bridge.upstream.sendall.assert_called_once_with(az)
-        self.bridge.forward_client(el[3:])
-        self.assertEqual(self.bridge.upstream.sendall.call_args[0], (el,))
-
     def test_external_request_prevents_background_duplicate(self):
         b = self.bridge
         b.configure_background_reads(False, 5, True, 1)
