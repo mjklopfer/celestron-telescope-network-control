@@ -85,6 +85,22 @@ mount stationary and other controllers disconnected.
 Both modes are destination-whitelisted. Neither performs an arbitrary 256-command
 sweep. AUX command numbers have different meanings on different devices.
 
+## WiFly output commands available in the desktop app
+
+Select the legacy SkyQLink profile and open **Diagnostics**. **Run read-only diagnostics** issues the 14 normal commands below. Select **Deep Diagnostics Read** before running to include 10 more, for 24 total. Each WiFly row shows the command and its reply, rejection or error. A recorded test on RN-171 firmware 2.40-CEL received replies to all 24. [Microchip WiFly Command Reference Manual DS50002230B, chapter 4](https://ww1.microchip.com/downloads/en/DeviceDoc/50002230B.pdf#page=77)
+
+| Available in | What it reads | Commands sent |
+| --- | --- | --- |
+| Normal | Firmware and network configuration | `ver`, `get mac`, `get wlan`, `get ip`, `get uart`, `get com`, `get sys`, `get option` |
+| Normal | Link status, signal and traffic | `show net`, `show rssi`, `show stats` |
+| Normal | Time configuration and adapter clock output | `get time`, `show time`, `show t t` |
+| Deep additions | Additional configuration and current IP | `get apmode`, `get broadcast`, `get dns`, `get ftp`, `get everything`, `get ip a` |
+| Deep additions | Socket state, GPIO levels, associated access-point MAC and file list | `show connection`, `show io`, `show net n`, `ls` |
+
+Microchip’s status table lists `show q` for analog sampling. The app omits it because the sensor wiring and sampling behavior on this adapter are unverified. The suggested `show battery` command is absent from both the app catalog and the manual’s status table. Separate `get adhoc` and `get qsensor` requests are also absent from the catalog. A settings dump proves only the fields actually returned. [Microchip status commands, table 4-18](https://ww1.microchip.com/downloads/en/DeviceDoc/50002230B.pdf#page=135)
+
+**Other command groups.** Provisioning applies selected network settings and saves them after readback. Time synchronization and adapter restart are separate controls. An ordinary diagnostic run avoids network actions (join, leave, scan, open, close, ping and lookup), configuration or file writes, and firmware operations. CFM sends immediate UART-speed changes through its dedicated pass-through. [Physical SkyQLink command-mode behavior](engineering/CFM-WIFLY-AUX-PROGRAMMING.md#rn-171-command-mode-coverage)
+
 ## Audited additions
 
 | Interface | Deep-mode reads |
@@ -95,14 +111,7 @@ sweep. AUX command numbers have different meanings on different devices.
 | Altitude only | Level-completion status |
 | GPS | Receiver status bits and hardware identification byte |
 
-All standard configuration-get families in the referenced WiFly manual are covered
-by individual reads or the complete settings dump. `show q` analog sampling is
-excluded because sampling may operate sensor power; neither sensor wiring nor that
-behavior has been verified on this customized module. Active scan, ping, DNS lookup,
-clock sync, network changes, reset, storage changes, and firmware operations are
-excluded. AUX commands of unknown purpose and modern accessory-specific operations
-without a verified device/decoder are excluded. These exclusions are not evidence
-that the endpoints do not exist.
+The AUX diagnostic catalog includes only the device and command combinations listed here. Additional accessories and firmware variants require their own evidence.
 
 ## November 16 COSMOS results
 

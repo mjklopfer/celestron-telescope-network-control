@@ -32,7 +32,7 @@ The physical adapter reported WiFly **2.40-CEL**. Microchip groups its family co
 
 Commands are case-sensitive. Use the full command keyword and the documented parameter abbreviations. Microchip distinguishes configured UART baud (`set u b`), immediate baud (`set u i`) and flow control (`set u f`). For factory reset the manual describes writing the default configuration and then rebooting. Factory reset and radio firmware replacement were outside this handset test. [Syntax and configuration lifecycle](https://ww1.microchip.com/downloads/en/DeviceDoc/50002230B.pdf#page=77) · [UART commands](https://ww1.microchip.com/downloads/en/DeviceDoc/50002230B.pdf#page=120) · [Factory reset](https://ww1.microchip.com/downloads/en/DeviceDoc/50002230B.pdf#page=21)
 
-The CFM exchanges above were demonstrated end to end. Coverage of additional status queries, GPIO options, file operations and radio-update commands varies with firmware. The pass-through lets the real adapter interpret incoming bytes, so adding a new supported physical command does not require an emulated reply in the Pi.
+The [desktop diagnostic command list](../DIAGNOSTIC-COVERAGE.md#wifly-output-commands-available-in-the-desktop-app) identifies all 14 normal and 10 additional deep reads. The CFM exchanges above were demonstrated end to end. Coverage of additional status queries, GPIO options, file operations and radio-update commands varies with firmware. The pass-through lets the real adapter interpret incoming bytes, so adding a new supported physical command does not require an emulated reply in the Pi.
 
 ## Likely behavior on the AUX wiring
 
