@@ -388,6 +388,8 @@ On December 7, CFM’s automatic Wi-Fi search received the Pi Bridge advertiseme
 
 The Bridge answers the data-port `hasEcho` probe when it observed the physical link echo a startup query. CFM then logs `linkHasEcho = true` and can recognize the real replies following the echoes. Earlier builds left that probe unanswered, and CFM rejected echoed motor requests as short replies. Discovery can still be partial: one scan missed the azimuth controller after a packet parsing error. If an axis is missing, let the scan finish, confirm the Bridge is connected, and repeat **Seek Devices**.
 
+**NexStar+ firmware update attempt:** at 4:30 p.m. Pacific, CFM requested handset bootloader entry, timed out reading application information at address 32768, and aborted package installation. The log shows no handset erase or firmware payload write. CFM also found no matching Cosmos AZM or ALT firmware package and skipped both motor updates. Use the handset's direct USB connection for any further firmware recovery attempt. The handset's post-attempt state requires a separate check.
+
 CFM listed **WiFi Accessory (AMW007)** with **App version = 0.1.0.0** at the Pi address. That entry is the Bridge’s emulated Wi-Fi identity (`COSMOSBridge-AMW007-0.1.0.0, Python proxy`). CPWI separately detected the physical WiFly at `192.168.1.231:2000` advertising `WiFly Ver 2.40-CEL`. CFM’s AUX Wi-Fi probes at `0xB5` produced request echoes only on this installation.
 
 #### Check the mount configuration in CPWI
