@@ -79,7 +79,7 @@ The laptop recorded CFM traffic on TCP ports 2000 and 3000. Starting at 17:28:27
 
 ### Completed bridged update
 
-The recovery run lasted 12 minutes 13 seconds, from the first package load at 17:29:39.997 Pacific to the clean network close at 17:41:52.949. CFM logged 11 package CRC verifications and 11 installations. Its application package was `APP_AAM_5.36.6210.cfm` and its bootloader package was `BOOT_4.1.3160.cfm`.
+The recovery run lasted 12 minutes 13 seconds, from the first package load at 17:29:39.997 Pacific to the clean network close at 17:41:52.949. CFM logged 11 package CRC verifications and 11 installations. Its application package was `APP_AAM_5.36.6210.cfm` and its bootloader package was `BOOT_4.1.3160.cfm`. Both filenames also appear in the vendor’s [NexStar+ package index](https://software.celestron.com/updates/CFM/Plus/).
 
 | Event | Pacific time | Result |
 | --- | --- | --- |

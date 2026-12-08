@@ -391,6 +391,8 @@ The **CFM pass-through to physical SkyQLink** option lets Celestron Firmware Man
 
 See the [engineering record](engineering/CFM-WIFLY-AUX-PROGRAMMING.md) for the direct firmware result, the separate Pi pass-through results and the TCP-to-AUX sequence.
 
+**Where the handset packages come from.** Celestron publishes the NexStar+ application, bootloader, databases and fonts in its Plus directory. Use CFM to select the packages for your handset. The directory is useful for checking filenames and versions against the update log. [Celestron NexStar+ firmware packages](https://software.celestron.com/updates/?CFM/Plus)
+
 **Verified on the Cosmos 90GT.** CFM installed and CRC-verified all 11 NexStar+ packages through the Pi and physical SkyQLink. The handset application package was **5.36.6210**, and the bootloader was **4.1.3160**. Both motors reported **5.24.0** and CFM skipped them. The WiFly acknowledged restoration to 19,200 baud after programming.
 
 **If CFM reports an incomplete update**, keep the mount powered and let CFM finish its retries. After the programming session closes, run **Seek Devices** in manual Wi-Fi mode. A handset listed with **Boot Version** is reachable in its loader. On this mount, a fresh Update from that state recovered an earlier interruption at package 4. If CFM is already programming or retrying a package, let it finish before starting another attempt. A complete run ends with all packages verified and installed.
