@@ -3,6 +3,8 @@
 See [README: bridge modes and addresses](README.md#bridge-two-addresses-with-different-purposes)
 for setup, networking requirements, firewall permissions and limitations.
 
+For Celestron Firmware Manager, choose **CFM pass-through to physical SkyQLink** and use manual Wi-Fi discovery at the Bridge computer's IP, TCP 2000. The physical WiFly supplies its identity and baud-change responses. The standard AMW007-compatible mode remains available for control applications. [CFM setup and verification](docs/USER-GUIDE.md#use-celestron-firmware-manager-through-the-physical-skyqlink)
+
 For a mount connected by **NexStar+ hand-controller USB**, run the optional USB helper on the computer with the cable. Enter that computer's Wi-Fi address and helper port as the Bridge's **telescope destination**. If the Bridge runs on the same computer, use the helper's loopback address. Keep the Bridge's downstream client listener on its own port. [USB helper setup](docs/NEXSTAR-USB-ADAPTER.md)
 
 The bridge has two endpoints: a telescope destination and a computer listening

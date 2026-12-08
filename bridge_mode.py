@@ -41,7 +41,8 @@ class Bridge:
     def __init__(self, host, port=2000, callback=lambda event: None, bind_host='',
                  listen_port=2000, management_port=3000, advertise=True, allow_direct_upstream=False,
                  socket_factory=socket.create_connection, heartbeat_enabled=False,
-                 heartbeat_interval=5.0, monitor_enabled=False, monitor_interval=1.0, native_aux=False, recover_silent_upstream=False):
+                 heartbeat_interval=5.0, monitor_enabled=False, monitor_interval=1.0, native_aux=False, recover_silent_upstream=False,
+                 firmware_passthrough=False):
         """Initialize Bridge state; external work starts only in the corresponding operation."""
         self.host, self.port = validate_endpoint(host, port, allow_loopback=True)
         address = ipaddress.ip_address(self.host)
@@ -60,6 +61,7 @@ class Bridge:
             raise ValueError('Bridge listener and telescope endpoint must differ')
         self.listen_port, self.management_port = listen_port, management_port
         self.native_aux = native_aux
+        self.firmware_passthrough = firmware_passthrough
         self.advertise = advertise and not native_aux
         self.callback = callback
         self.socket_factory = socket_factory
@@ -225,6 +227,8 @@ class Bridge:
 
     def set_local_jog(self, enabled):
         """Enable/disable worker-mediated local jogging; never write a socket from UI."""
+        if self.firmware_passthrough:
+            raise RuntimeError('Local motor control is unavailable during firmware pass-through.')
         if not self.ready.is_set():
             raise RuntimeError('Wait until Control Bridge is ready.')
         with self.local_lock:
@@ -611,6 +615,50 @@ class Bridge:
         except OSError:
             return False
 
+    def run_firmware_listener(self):
+        """Each CFM connection gets its own physical WiFly stream, including its greeting."""
+        listener = self.listen(self.listen_port)
+        self.listen_port = listener.getsockname()[1]
+        self.ready.set()
+        self.emit('bridge_ready', firmware_passthrough=True, bind_host=self.bind_host,
+                  listen_port=self.listen_port, management_port=None,
+                  message=f'Firmware pass-through listening on {self.bind_host}:{self.listen_port}. '
+                          'Use manual Wi-Fi discovery in CFM.')
+        while not self.stopping.is_set():
+            if not select.select([listener], [], [], .1)[0]:
+                continue
+            client, peer = listener.accept()
+            with client:
+                try:
+                    with self.socket_factory((self.host, self.port), 3) as mount:
+                        for stream in (client, mount):
+                            stream.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                            stream.settimeout(5)
+                        self.report['clients'].append(peer[0])
+                        self.emit('bridge_client', message=f'Firmware client {peer[0]} connected to physical WiFly.')
+                        self.relay_firmware_stream(listener, client, mount)
+                except OSError as error:
+                    self.emit('bridge_status', message=f'Firmware connection closed: {error}')
+
+    def relay_firmware_stream(self, listener, client, mount):
+        """Forward TCP payloads unchanged, without telemetry, polling, or synthetic replies."""
+        while not self.stopping.is_set():
+            readable, _, _ = select.select([client, mount, listener], [], [], .1)
+            for source in readable:
+                if source is listener:
+                    extra, _ = listener.accept()
+                    extra.close()
+                    continue
+                chunk = source.recv(65536)
+                if not chunk:
+                    return
+                if source is client:
+                    mount.sendall(chunk)
+                    self.report['bytes_to_mount'] += len(chunk)
+                else:
+                    client.sendall(chunk)
+                    self.report['bytes_to_client'] += len(chunk)
+
     def run(self):
         """Own the upstream socket, relay one client, advertise discovery and clean up Stop replies."""
         try:
@@ -621,6 +669,9 @@ class Bridge:
                       log_directory=str(self.recorder.directory))
             self.lease.acquire()
             check_direct_route(self.host)
+            if self.firmware_passthrough:
+                self.run_firmware_listener()
+                return
             if not self.native_aux:
                 management_server = self.listen(self.management_port)
                 self.management_port = management_server.getsockname()[1]
@@ -819,6 +870,8 @@ def main():
     """Parse command-line options and run this module’s entry point."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--host', required=True, help='Telescope infrastructure IP')
+    parser.add_argument('--firmware-passthrough', action='store_true',
+                        help='Relay CFM directly to the physical SkyQLink on TCP 2000')
     parser.add_argument('--port', type=int, default=2000)
     parser.add_argument('--bind', default='', help='Computer LAN IP (default: route to telescope)')
     parser.add_argument('--two-interfaces', action='store_true', help='Allow a directly attached SkyQLink upstream; requires --bind router-LAN IP')
@@ -828,7 +881,8 @@ def main():
     parser.add_argument('--position-interval', type=float, default=1.0, help='Position recording interval in seconds (0.2–300; default 1; subsecond experimental)')
     args = parser.parse_args()
     bridge = Bridge(args.host, args.port, bind_host=args.bind, allow_direct_upstream=args.two_interfaces,
-                    callback=lambda e: print(e, flush=True), heartbeat_enabled=args.heartbeat,
+                    callback=lambda e: print(e, flush=True), firmware_passthrough=args.firmware_passthrough,
+                    heartbeat_enabled=args.heartbeat,
                     heartbeat_interval=args.heartbeat_interval, monitor_enabled=args.record_positions,
                     monitor_interval=args.position_interval)
     bridge.start()

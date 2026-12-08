@@ -1,5 +1,11 @@
 # Validation and remaining checks
 
+## Cosmos 90GT handset update and Pi pass-through, December 7, 2026
+
+CFM 3.0.6295 installed and verified all 11 NexStar+ packages through the physical SkyQLink. Independent discovery afterwards read handset 5.36.6210 (previously 5.34.2065) and both motor processors at 5.24.0. CFM found no matching motor firmware. Through the new Pi pass-through, CFM identified the same physical RN-171, handset and motors and exercised both UART rates. The full Windows test suite ran 294 tests, with 290 passing and four skipped. Both dedicated pass-through tests also passed on the Pi. [Packet evidence and interpretation](engineering/CFM-WIFLY-AUX-PROGRAMMING.md)
+
+The Pi pass-through also completed the full 11-package handset update. After an earlier interruption at package 4, CFM rediscovered the handset in bootloader mode. Several starts were needed. The successful session retried the handset application once, verified and installed all 11 packages, issued a handset reset, and restored the physical WiFly to 19,200 baud. The operator confirmed completion. The running application version was independently read after the direct update. The bridged rerun ended without a separate application-version readback.
+
 ## ESP32 bench acceptance, December 3, 2026
 
 Both Bridge transports returned the GPS site with firmware 0.3.4. Explicit synchronization set the DS3231 from GPS and verified the readback. EEPROM generation 8 retained the selected time-zone and DST bytes through an ESP32 reboot. Motor responses came from the virtual axes. The [test catalog](../hardware/esp32-simulator/README.md#source-and-verification) includes host tests and repeatable hardware checks.

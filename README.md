@@ -7,6 +7,7 @@
 A cross-platform Python desktop application for motor control, encoder readback,
 module discovery, diagnostics and Wi-Fi setup. An optional bridge lets compatible
 modern Celestron control applications communicate with legacy SkyQLink hardware.
+Celestron Firmware Manager can update a NexStar+ handset through the Raspberry Pi Bridge and a physical SkyQLink. On our Cosmos 90GT, CFM verified and installed all 11 handset packages over Wi-Fi in firmware pass-through mode. [CFM setup and verified results](docs/USER-GUIDE.md#use-celestron-firmware-manager-through-the-physical-skyqlink)
 
 [User guide](docs/USER-GUIDE.md) · [Runtime options](docs/RUNTIME-OPTIONS.md) ·
 [Raspberry Pi desktop setup](docs/RASPBERRY-PI-DESKTOP.md) ·

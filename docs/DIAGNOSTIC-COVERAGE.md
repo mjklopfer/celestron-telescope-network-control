@@ -15,6 +15,12 @@ CPWI 2.5.9 reached the two firmware 5.24 motor controllers through the Pi 5 Brid
 
 CPWI sent backlash, GoTo approach and cordwrap writes alongside the maximum-rate changes. Viewing the log by destination and direction separates a setting value in a request from an acknowledgment in a reply. The azimuth cordwrap boundary write `0x3A 80 00 00` matched CPWI’s log entry for 180°. This session established neither power-cycle retention nor a writable altitude slew-limit endpoint. Altitude limits are a separate setting from cordwrap and Custom Rate 9.
 
+### CPWI check after the handset update
+
+At 17:43 Pacific CPWI discovered the physical WiFly at `192.168.1.231:2000` and reported the mount found. The tail of the laptop capture contains azimuth requests `0xFE`, `0x05`, `0x21`, `0x23` and `0x41`, and an elevation `0xFE` request. These destinations and operations already have mappings. CPWI reported RA/Dec backlash **15/17** on this connection. The earlier **13/17** screenshot records the prior settings.
+
+CPWI’s application log then recorded ten unanswered `0xFE` requests each to the dew heater (`0xBB`), focuser (`0x12`) and GPS (`0xB0`). Each destination/command pair also appears earlier in the same day’s CPWI log. CPWI closed during its StarSense search. The network capture ended during mount identification, so observations about the later accessory searches come from CPWI’s own log. No new AUX endpoint was established by this check.
+
 ## December 3 AUX results on the installed mount
 
 Each of the 12 cataloged device addresses received one GET_VER (`0xFE`) request. Three returned a matching payload. The survey also sampled selected settings and positions. [Timestamped session record and raw replies](https://github.com/mjklopfer/telescope-optical-tracking-control/tree/8c1eb5c/docs/evidence/2026-12-03-native-backlash)

@@ -49,7 +49,9 @@ There is currently **no** GUI `--noapi`, `--api`, `--bridge`, `--keymap`, `--pro
 
 ## Separate bridge command: all options
 
-Use `cosmos90gt-bridge` or `python -m bridge_mode`. This starts the relay immediately without a GUI. Close Motor control and other direct clients first. Ctrl+C requests Stop and bridge shutdown. Listening ports are TCP 2000 (control), TCP 3000 (management) and UDP 55555 advertisement; this CLI does not offer switches to change those listener ports.
+Use `cosmos90gt-bridge` or `python -m bridge_mode`. This starts the relay immediately without a GUI. For Celestron Firmware Manager, add `--firmware-passthrough` with `--host <physical-SkyQLink-IP>` and `--bind <Pi-LAN-IP>`. In this mode use manual Wi-Fi discovery at the Pi on TCP 2000. The relay forwards the physical adapter’s bytes, suspends background polling and closes without injecting motor Stop commands. [CFM setup](USER-GUIDE.md#use-celestron-firmware-manager-through-the-physical-skyqlink)
+
+Close Motor control and other direct clients first. In standard mode Ctrl+C requests motor Stop and bridge shutdown. Standard listening ports are TCP 2000 (control), TCP 3000 (management) and UDP 55555 advertisement; this CLI does not offer switches to change those listener ports.
 
 The managed Raspberry Pi launcher `tools/run_pi_bridge.sh` instead starts
 `bridge_service.py`. That persistent supervisor keeps TCP 3000 available and
@@ -64,6 +66,7 @@ the supervised launcher for unattended boot operation.
 | `--host IP` | Required | Telescope Wi-Fi interface IP to connect upstream. | Not the control software's computer IP. |
 | `--port NUMBER` | `2000` | Telescope's upstream TCP port. | Not an INDI/discovery/listener port selector. |
 | `--bind IP` | Empty: OS route-to-telescope adapter address | This system's local IP accepting control clients. Use the shared/control-software LAN address; `127.0.0.1` restricts control clients to this computer. | A LAN-only listener does not also accept localhost. Loopback does not serve remote phones/computers. Must be an address actually assigned to this system. |
+| `--firmware-passthrough` | Off | Relay CFM over TCP 2000 to the physical RN-171, including command-mode and bootloader traffic. | Use standard Bridge mode for background encoder monitoring and local jogging. |
 | `--two-interfaces` | Off | Permit a direct `1.2.3.x` SkyQLink upstream with explicit `--bind`; requires a separate control-side address. | Not needed for ordinary infrastructure. Does not configure adapters, hotspot, routing or Internet sharing. |
 
 ```sh

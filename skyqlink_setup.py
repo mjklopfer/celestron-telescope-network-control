@@ -1711,6 +1711,10 @@ class SetupApp(ttk.Frame):
         ttk.Label(settings, textvariable=self.bridge_ip_help).pack(side='left')
         self.bridge_bind_entry = ttk.Entry(settings, textvariable=self.bridge_bind, width=20)
         self.bridge_bind_entry.pack(side='left', padx=8)
+        self.firmware_passthrough = tk.BooleanVar(value=False)
+        self.firmware_mode_box = ttk.Checkbutton(settings, text='CFM pass-through to physical SkyQLink',
+                                                 variable=self.firmware_passthrough, command=self.update_controls)
+        self.firmware_mode_box.pack(side='left')
 
         self.bridge_dual_box = ttk.Checkbutton(tab, text='Two Interface Mode',
                                               variable=self.bridge_dual, command=self.update_controls)
@@ -2058,6 +2062,8 @@ class SetupApp(ttk.Frame):
         for row in self.interface_rows:
             role = (f'TCP {self.bridge_listener[1]} / {self.bridge_listener[2]}'
                     if self.bridge_listener and row['ip'] == self.bridge_listener[0] else 'Not used for control app connections')
+            if self.bridge_listener and row['ip'] == self.bridge_listener[0] and self.bridge_listener[2] is None:
+                role = f'CFM pass-through TCP {self.bridge_listener[1]}'
             if self.bridge_upstream_local and row['ip'] == self.bridge_upstream_local[0]:
                 role += ' · connects to telescope'
             self.interface_table.insert('', 'end', values=(row['interface'], row['name'], row['ip'], row['state'], role))
@@ -2114,7 +2120,8 @@ class SetupApp(ttk.Frame):
             self.update_controls()
             if self.bridge:
                 self.bridge.stop()
-                self.bridge_status.set('Turning Control Bridge OFF — sending Stop to both motors and waiting briefly for replies…')
+                self.bridge_status.set('Closing firmware pass-through…' if self.firmware_passthrough.get() else
+                                       'Turning Control Bridge OFF — sending Stop to both motors and waiting briefly for replies…')
             return
         if self.bridge is not None:
             self.bridge_enabled.set(False)
@@ -2143,6 +2150,7 @@ class SetupApp(ttk.Frame):
             self.bridge = self.bridge_factory(self.host.get(), self.port.get(), self.events.put,
                                                bind_host=self.bridge_bind.get().strip(),
                                                allow_direct_upstream=self.bridge_dual.get(),
+                                               firmware_passthrough=self.firmware_passthrough.get(),
                                                heartbeat_enabled=self.bridge_heartbeat.get(),
                                                heartbeat_interval=self.bridge_heartbeat_interval.get(),
                                                monitor_enabled=self.bridge_monitor.get(),
@@ -2153,7 +2161,8 @@ class SetupApp(ttk.Frame):
             for values in self.values.values():
                 for value in values.values():
                     value.set('—')
-            self.bridge_status.set('Starting bridge — checking telescope communication…')
+            self.bridge_status.set('Opening CFM listener…' if self.firmware_passthrough.get() else
+                                   'Starting bridge — checking telescope communication…')
             self.bridge_jog_note.set('Local jogging OFF. External app controls motion. Enable here only with clear travel; external commands have priority.')
             self.tabs.select(self.bridge_tab)
             if self.bridge_feedback_applied != 2.0:
@@ -2236,7 +2245,8 @@ class SetupApp(ttk.Frame):
             self.bridge_last_error = message
         if kind == 'bridge_ready':
             self.bridge_is_ready = True
-            self.motor_status.set('Bridge connected — local jogging OFF')
+            self.motor_status.set('CFM listener ready — local controls suspended' if event.get('firmware_passthrough')
+                                  else 'Bridge connected — local jogging OFF')
         if kind == 'bridge_ready' and event.get('bind_host'):
             self.bridge_listener = (event['bind_host'], event['listen_port'], event['management_port'])
             self.bridge_upstream_local = event.get('upstream_local')
@@ -2246,6 +2256,9 @@ class SetupApp(ttk.Frame):
                 self.bridge_endpoint.set(self.bridge_endpoint.get() +
                     f'\nComputer-to-telescope connection: {self.bridge_upstream_local[0]}:{self.bridge_upstream_local[1]}'
                     f' → {self.host.get()}:{self.port.get()}')
+            if event.get('firmware_passthrough'):
+                self.bridge_endpoint.set(f'CFM manual Wi-Fi endpoint: {event["bind_host"]}:{event["listen_port"]}. '
+                                         f'Physical SkyQLink: {self.host.get()}:{self.port.get()}.')
             self.show_network_interfaces()
         if kind == 'bridge_off':
             if self.bridge_restart_pending:
@@ -2266,6 +2279,8 @@ class SetupApp(ttk.Frame):
             self.bridge_endpoint.set('Control Bridge is OFF. To reconnect your astronomy app, switch Control Bridge ON and use the IPv4 address and TCP port shown here.')
             self.show_network_interfaces()
             message = 'Bridge OFF — ' + (self.bridge_last_error or 'the telescope connection is closed. Check the Transfer log for motor Stop replies before reconnecting.')
+            if self.firmware_passthrough.get():
+                message = self.bridge_last_error or 'CFM pass-through closed.'
             if event.get('stop_replies') and not all(event['stop_replies'].values()):
                 message += ' One or more Stop acknowledgements were not received; physical rest is unverified.'
         if message:
@@ -2530,12 +2545,12 @@ class SetupApp(ttk.Frame):
         self.tabs.tab(self.bridge_tab, image=self.bridge_on_mark if self.bridge_is_ready and self.bridge is not None else self.bridge_off_mark, compound='left')
         self.tabs.tab(self.motor_tab, state='normal', image=self.bridge_tab_mark if self.bridge else '', compound='left',
                       text='Motor control — bridge' if self.bridge else 'Motor control')
-        if self.bridge:
+        if self.bridge and not self.firmware_passthrough.get():
             self.bridge_jog_box.grid()
         else:
             self.bridge_jog_box.grid_remove()
         self.refresh_bridge_polling_summary()
-        self.bridge_jog_switch.configure(state='normal' if self.bridge else 'disabled')
+        self.bridge_jog_switch.configure(state='normal' if self.bridge and not self.firmware_passthrough.get() else 'disabled')
         reset_available = (self.bridge is not None and self.bridge_is_ready and self.bridge_jog_active
                            and self.bridge_jog_requested.get())
         self.bridge_reset_button.configure(state='normal' if reset_available else 'disabled',
@@ -2572,10 +2587,12 @@ class SetupApp(ttk.Frame):
         else:
             notice = 'Infrastructure: connect this computer to the LAN shared with the telescope and any separate device running your control app. Then switch Control Bridge ON here; see the steps below.'
         self.bridge_requirement.set(notice)
-        self.bridge_restart_button.configure(state='normal' if self.bridge is not None and bridge_allowed and not self.bridge_restart_pending else 'disabled')
+        self.bridge_restart_button.configure(state='normal' if self.bridge is not None and bridge_allowed
+                                            and not self.firmware_passthrough.get() and not self.bridge_restart_pending else 'disabled')
         self.bridge_switch.configure(state='normal' if self.bridge is not None or (not self.busy and bridge_allowed) else 'disabled')
         self.bridge_bind_entry.configure(state='disabled' if locked else 'normal')
         self.bridge_dual_box.configure(state='disabled' if locked else 'normal')
+        self.firmware_mode_box.configure(state='disabled' if locked or self.interface_kind() != 'legacy' else 'normal')
         for widget in self.inputs:
             widget.configure(state='disabled' if locked else 'normal')
         for widget in (self.read_button, self.upload_button, self.show):
@@ -2592,7 +2609,7 @@ class SetupApp(ttk.Frame):
         for button in self.jog_buttons:
             can_jog = self.bridge_jog_ready if self.bridge else self.motor_ready
             button.configure(state='normal' if can_jog and (not self.jogging or self.held) else 'disabled')
-        self.stop_button.configure(state='normal' if self.motor is not None or self.bridge is not None else 'disabled')
+        self.stop_button.configure(state='normal' if self.motor is not None or (self.bridge is not None and not self.firmware_passthrough.get()) else 'disabled')
         self.speed_box.configure(state='disabled' if self.jogging else 'readonly')
         self.duration_box.configure(state='disabled' if self.jogging else 'readonly')
         # Keep the selection status visible even while connection ownership disables Apply.
@@ -2650,7 +2667,7 @@ class SetupApp(ttk.Frame):
             self.profile_diagnostics.grid()
             self.profile_diagnostic_summary.set(f'Applied profile: {self.interface_mode.get()}\nSelected endpoint: {self.host.get()}:{self.port.get()}\nControl Bridge is not used for this profile. Run read-only diagnostics above to inspect this endpoint.')
             self.refresh_diagnostic_log()
-        bridge_profile_available = mode == 'legacy'
+        bridge_profile_available = mode == 'legacy' and not self.firmware_passthrough.get()
         # Configure whole groups, including explanatory labels, so inactive bridge
         # features cannot look usable under a direct modern/proxy profile. Log
         # inspection/export and network inventory remain available offline.
@@ -2664,7 +2681,9 @@ class SetupApp(ttk.Frame):
             for child in widget.winfo_children():
                 set_bridge_group(child)
         set_bridge_group(self.bridge_polling_frame)
-        if not bridge_profile_available:
+        if self.firmware_passthrough.get() and mode == 'legacy':
+            self.bridge_background_status.set('CFM pass-through: background polling is suspended.')
+        if mode != 'legacy':
             self.bridge_bind_entry.configure(state='disabled')
             self.bridge_dual_box.configure(state='disabled')
             self.bridge_direct_help.configure(foreground=self.muted_text)

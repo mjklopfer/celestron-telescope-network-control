@@ -13,6 +13,69 @@ from motor_control import motor_packet
 from test_motor_control import FakeRecorder
 
 
+class FirmwarePassthroughTests(unittest.TestCase):
+    def setUp(self):
+        self.mount = socket.socket()
+        self.mount.bind(('127.0.0.1', 0))
+        self.mount.listen()
+        self.mount.settimeout(2)
+        self.addCleanup(self.mount.close)
+        patcher = patch('bridge_mode.Recorder', FakeRecorder)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.bridge = Bridge('127.0.0.1', self.mount.getsockname()[1], bind_host='127.0.0.1',
+                             listen_port=0, firmware_passthrough=True, heartbeat_enabled=True)
+        self.bridge.start()
+        self.addCleanup(self.finish_bridge)
+        self.assertTrue(self.bridge.ready.wait(3))
+
+    def finish_bridge(self):
+        self.bridge.stop()
+        self.bridge.thread.join(4)
+        self.assertFalse(self.bridge.thread.is_alive())
+
+    def connect(self):
+        return socket.create_connection(('127.0.0.1', self.bridge.listen_port), 2)
+
+    def receive(self, stream, expected):
+        data = bytearray()
+        while len(data) < len(expected):
+            part = stream.recv(len(expected) - len(data))
+            self.assertTrue(part, 'Unexpected EOF')
+            data.extend(part)
+        self.assertEqual(data, expected)
+
+    def test_preserves_physical_identity_commands_silence_and_bootloader_bytes(self):
+        for greeting in (b'*HELLO*', b'second session'):
+            with self.connect() as client, self.mount.accept()[0] as physical:
+                physical.settimeout(2)
+                client.settimeout(.15)
+                with self.assertRaises(socket.timeout):
+                    client.recv(1)  # The relay cannot supply a greeting from a silent adapter.
+                client.settimeout(2)
+                physical.sendall(greeting)
+                self.receive(client, greeting)
+                for command, reply in ((b'$$$', b'CMD\r\n'), (b'ver\r\n', b'physical fixture identity'),
+                                       (b'set u i 115200\r\n', b'AOK\r\n'), (b'exit\r\n', b'EXIT\r\n'),
+                                       (b'\x87\x00\x01' + bytes(range(132)), bytes(range(143))),
+                                       (b'set u i 19200\r\n', b'unknown reply\x00\xff')):
+                    client.sendall(command[:1])
+                    client.sendall(command[1:])
+                    self.receive(physical, command)
+                    physical.sendall(reply)
+                    self.receive(client, reply)
+                # Closing CFM must release this physical session without injecting a motor Stop.
+                client.close()
+                self.assertEqual(physical.recv(256), b'')
+        self.assertEqual(self.bridge.report['stop_attempts'], [])
+
+    def test_unavailable_upstream_cannot_identify_as_skyqlink(self):
+        self.mount.close()
+        with self.connect() as client:
+            client.settimeout(5)  # The relay's upstream connect timeout is three seconds.
+            self.assertEqual(client.recv(256), b'')
+
+
 class BridgeTests(unittest.TestCase):
     def setUp(self):
         self.listener = socket.socket()
