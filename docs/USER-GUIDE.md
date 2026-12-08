@@ -359,6 +359,39 @@ The raw `python -m bridge_mode` command remains a single relay process. The Pi
 service wrapper uses `bridge_service.py`, which supervises and restarts that
 relay internally without giving up the management endpoint.
 
+### Connect CPWI through the Pi Bridge
+
+CPWI needs the Bridge’s single motor-control client slot. The optical tracking dashboard holds that slot even after you click **Stop Tracking**. The Bridge resumes Wi-Fi discovery broadcasts when the slot is free.
+
+1. Stop optical tracking and any active jog, slew or calibration. Disconnect any connected SkySafari or KStars/INDI mount client. Leave local jogging off. If the desktop **Motor control** tab has a direct telescope connection, click **Disconnect** there.
+2. On a Pi running the optical tracking dashboard, run the following commands as the account that runs its user services. This temporarily takes the dashboard offline and releases its motor connection. Keep the Bridge running so it retains the upstream WiFly connection.
+
+   ```sh
+   systemctl --user stop telescope-vision-dashboard.service
+   systemctl --user is-active celestron-bridge.service
+   ```
+
+   The second command should print `active`. To check for a remaining client, run `ss -Hnt state established '( sport = :2000 )'` on the Pi. With the default port, an empty result means the Bridge has no connected motor client.
+
+3. Put the Windows computer on the Pi’s LAN. In CPWI, select **Connect → WiFi**. Open the dated log under **Documents → Celestron → CPWI → Logs** and check the address on the `Found WiFi module` line. It should match the **Pi’s Bridge listener**. Look for the mount firmware versions and `Mount Found` immediately afterwards. Discovery alone can also find the physical WiFly or an ESP32 simulator on the same LAN.
+4. To return control, **disconnect in CPWI first**, then run `systemctl --user start telescope-vision-dashboard.service` on the Pi. Wait for fresh azimuth and elevation encoder feedback in the dashboard before resuming tracking.
+
+**Verified December 7, 2026.** CPWI 2.5.9 on Windows discovered the Pi 5 Bridge as `AMW007` at `192.168.1.184:2000`. The Bridge held its upstream connection to the real WiFly at `192.168.1.231:2000`. CPWI read firmware `5.24` from both motor controllers and logged `Mount Found`. An earlier attempt selected the real WiFly directly while the Bridge held it and logged `Mount NOT Found`. Use the addresses shown by your installation. This run verified discovery and two-way mount communication. CPWI slewing and alignment remain untested on this route.
+
+#### If Celestron Firmware Manager cannot find a device
+
+Disconnect CPWI and keep the dashboard stopped to free the motor client slot. In Celestron Firmware Manager (CFM), check the connection type before selecting **Seek Devices**. Select Wi-Fi for the Pi Bridge. If using a manual IP, enter the Bridge’s displayed LAN address and motor port (normally TCP 2000). On Windows, CFM 3 keeps its connection settings in `%LOCALAPPDATA%\Celestron\CFM\Stable\linkConfig.ini` and its discovery logs in the adjacent `Logs` folder. A log reporting a search of COM ports means CFM used serial discovery. CPWI discovery and configuration have been verified through this Bridge. Firmware programming through it remains unverified.
+
+#### Check the mount configuration in CPWI
+
+In the verified session, **Mount Configuration** displayed Sidereal tracking, RA/Dec backlash compensation of 13/17, and autoguider rates of 85/85. The second panel showed cordwrap off, Custom Rate 9 on at 2.3°/s, and altitude slew limits off with displayed bounds of 0° and 90°. These screenshots capture the settings before later edits. Opening the panel is sufficient to inspect the values.
+
+![CPWI Mount Configuration showing tracking rate, backlash, GoTo approach and autoguider rates](screenshots/cpwi-mount-configuration.png)
+
+![CPWI Mount Configuration showing cordwrap, custom slew rate and altitude limits](screenshots/cpwi-mount-limits.png)
+
+In the same session, CPWI sent several settings together. The Bridge recorded maximum-rate enable and value writes (`0x22`, `0x20`) to both motors, both directional backlash writes (`0x10`, `0x11`), and GoTo approach (`0xFD`). CPWI disabled azimuth cordwrap (`0x39`), then enabled it (`0x38`) and sent a 180° boundary (`0x3A`, payload `80 00 00`). The motors returned `01` to those writes. Altitude-limit programming and persistence after power cycling remain unverified. See the [earlier SkySafari packet capture](engineering/2026-11-17-skysafari-aux-observations.md) for the command comparisons.
+
 ### Local jogging while Control Bridge is ON
 
 The Motor control tab remains available with an amber marker and a warning panel.

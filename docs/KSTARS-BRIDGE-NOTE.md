@@ -34,7 +34,7 @@ The installed driver exposes Sync and includes the INDI alignment subsystem, but
 
 ## Other control applications
 
-Applications such as SkySafari, CPWI, KStars/INDI and others need their own compatible Celestron Wi-Fi connection settings. If the client accepts an explicit endpoint, use the bridge computer's listening IP and TCP 2000, not the upstream telescope address. CPWI uses its Celestron Wi-Fi connection workflow; discovery and alignment need separate end-to-end verification with this bridge. Consult its documentation if manual address entry is unavailable. These examples are neither an exhaustive list nor a universal compatibility guarantee.
+Applications such as SkySafari, CPWI and KStars/INDI use their own Celestron Wi-Fi connection settings. For clients that accept an explicit endpoint, use the Bridge computer’s listening IP and TCP port 2000. CPWI discovers the Bridge over Wi-Fi. See the [tested CPWI handoff](USER-GUIDE.md#connect-cpwi-through-the-pi-bridge) for the connection steps and validation results.
 
 ## Reading bridge log routing notices
 

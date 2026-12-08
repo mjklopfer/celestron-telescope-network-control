@@ -222,6 +222,8 @@ Infrastructure mode can use one shared network. The app does not configure
 hotspots, operating-system routing or firewalls. See the
 [user guide](docs/USER-GUIDE.md#control-bridge) for exact steps and port details.
 
+Windows CPWI 2.5.9 discovered the Pi 5 Bridge and read both motor firmware versions on the real mount. Follow the [CPWI connection and dashboard handoff](docs/USER-GUIDE.md#connect-cpwi-through-the-pi-bridge). The [endpoint reference](docs/DIAGNOSTIC-COVERAGE.md#cpwi-motor-settings-through-the-pi-bridge-december-7-2026) covers Custom Rate 9 and the settings observed during that test.
+
 ## Telescope Wi-Fi modes and physical switch
 
 The verified COSMOS 90GT V1 switch instructions are LEFT for Direct/ad hoc and

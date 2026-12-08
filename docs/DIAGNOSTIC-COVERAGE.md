@@ -2,6 +2,19 @@
 
 The December 3 Pi survey covers every device address in the Bridge's version-query catalog. The November 16 Windows run below covers additional WiFly and motor diagnostics on the installed mount.
 
+## CPWI motor settings through the Pi Bridge, December 7, 2026
+
+CPWI 2.5.9 reached the two firmware 5.24 motor controllers through the Pi 5 Bridge. The following values correlate the Bridge packets with CPWI’s configuration log for the same connection. The Bridge relays these packets and labels them in the communications log. Connect one motor client at a time using the [CPWI handoff](USER-GUIDE.md#connect-cpwi-through-the-pi-bridge).
+
+| Motor opcode | Observed request or reply | Usage on the tested mount |
+| --- | --- | --- |
+| `0x21` read Custom Rate 9 | AZ returned `08 DF 0C B2` | Two big-endian words in thousandths of a degree per second. CPWI logged configured **2.271°/s** and maximum **3.250°/s**, in that order. |
+| `0x23` read enable | AZ returned `01` | CPWI reported Custom Rate 9 enabled. |
+| `0x20` write Custom Rate 9 | Both axes received `0A F0`, later `09 C4` | Requested rates of 2.800 and 2.500°/s. Actual motor speed requires measurement. |
+| `0x22` write enable | Both axes received `01`, later `00` | Enable and disable respectively. A motor reply of `01` followed both writes. Query `0x23` for the stored enable state. |
+
+CPWI sent backlash, GoTo approach and cordwrap writes alongside the maximum-rate changes. Viewing the log by destination and direction separates a setting value in a request from an acknowledgment in a reply. The azimuth cordwrap boundary write `0x3A 80 00 00` matched CPWI’s log entry for 180°. This session established neither power-cycle retention nor a writable altitude slew-limit endpoint. Altitude limits are a separate setting from cordwrap and Custom Rate 9.
+
 ## December 3 AUX results on the installed mount
 
 Each of the 12 cataloged device addresses received one GET_VER (`0xFE`) request. Three returned a matching payload. The survey also sampled selected settings and positions. [Timestamped session record and raw replies](https://github.com/mjklopfer/telescope-optical-tracking-control/tree/8c1eb5c/docs/evidence/2026-12-03-native-backlash)

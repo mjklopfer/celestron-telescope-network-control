@@ -31,7 +31,16 @@ class DecodeTests(unittest.TestCase):
         self.assertIn('Unknown', describe_aux(frame(32, 0xb0, 0x83, b'\x01\x01')))
         self.assertIn('Set RTC month/day', describe_aux(frame(32, 0xb2, 0x83, b'\x01\x01')))
         self.assertIn('Set GoTo approach request/echo: negative approach', describe_aux(frame(32, 17, 0xfd, b'\x01')))
-        self.assertIn('Unknown command 0x21', describe_aux(frame(16, 32, 0x21, b'\x0c\xb2')))
+        self.assertIn('meaning unverified', describe_aux(frame(16, 32, 0x21, b'\x0c\xb2')))
+
+    def test_cpwi_custom_rate_9(self):
+        self.assertIn('configured 2.271°/s, maximum 3.250°/s',
+                      describe_aux(frame(16, 32, 0x21, bytes.fromhex('08 df 0c b2'))))
+        self.assertIn('2.800°/s', describe_aux(frame(32, 17, 0x20, bytes.fromhex('0a f0'))))
+        self.assertIn('request/echo: disabled', describe_aux(frame(32, 16, 0x22, b'\x00')))
+        self.assertIn('reply: enabled', describe_aux(frame(16, 32, 0x23, b'\x01')))
+        self.assertIn('reply: write acknowledgment 01', describe_aux(frame(17, 32, 0x22, b'\x01')))
+        self.assertIn('Unknown command 0x21', describe_aux(frame(0xb0, 32, 0x21)))
 
     def test_reply_echo_and_invalid_data(self):
         self.assertIn('5.24', describe_aux(frame(16, 32, 0xfe, b'\x05\x18')))

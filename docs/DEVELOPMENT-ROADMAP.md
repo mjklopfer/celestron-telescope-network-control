@@ -1,9 +1,12 @@
 # Development roadmap
 
-Updated 2026-12-03. Priority: stable cross-platform control, including modest
+Updated 2026-12-07. Priority: stable cross-platform control, including modest
 Raspberry Pi systems, before additional interfaces or unattended tracking.
 
 ## AUX opcode integration and hardware verification
+
+- [x] Verify CPWI discovery and two-way communication through the Pi Bridge and decode Custom Rate 9 requests and replies. [Packet values and CPWI settings](DIAGNOSTIC-COVERAGE.md#cpwi-motor-settings-through-the-pi-bridge-december-7-2026)
+- [ ] Determine whether CPWI enforces altitude slew limits locally or sends a mount setting. Compare passive captures before and after changing just one limit. Validate Custom Rate 9 physical speed and power-cycle retention separately.
 
 - [x] Identify a USB handset and read both real motor controllers through a separate adapter in legacy WiFly and direct AUX modes. [Setup, HC1 command reference and hardware evidence](NEXSTAR-USB-ADAPTER.md)
 - [ ] Measure the difference between settled encoder position and optical pointing after a small reversal. Repeat under controlled approach direction and gear loading, with saved firmware backlash settings and synchronized centroid samples. Record signed outward and return errors separately. [USB command transport passed on the real mount](NEXSTAR-USB-ADAPTER.md#what-passed-in-the-goto-repeat).
@@ -195,7 +198,7 @@ Resolved by the macOS appearance update (`775308e`, documented in `8262108`): re
 
 ## Pi/KStars closeout — 2026-11-16
 
-Completed: both-axis manual movement, Stop, fresh encoder readback, and fresh Pi-session connection after telescope power cycling. See the [versioned validation record](engineering/2026-11-16-pi-kstars-validation.md) and [manual operating note](KSTARS-BRIDGE-NOTE.md). Remaining: real-star manual alignment/GoTo accuracy, sustained tracking, intermittent adapter reply loss, coordinated external-client reset handling, and separate CPWI verification. No camera-based alignment work is planned for this deployment.
+Completed: both-axis manual movement, Stop, fresh encoder readback, and fresh Pi-session connection after telescope power cycling. See the [versioned validation record](engineering/2026-11-16-pi-kstars-validation.md) and [manual operating note](KSTARS-BRIDGE-NOTE.md). Remaining: real-star manual alignment/GoTo accuracy, sustained tracking, intermittent adapter reply loss and coordinated external-client reset handling. The subsequent [CPWI test](USER-GUIDE.md#connect-cpwi-through-the-pi-bridge) verified discovery, motor firmware reads and configuration traffic.
 
 
 ## Bridge mediation and AUX observations — 2026-11-17

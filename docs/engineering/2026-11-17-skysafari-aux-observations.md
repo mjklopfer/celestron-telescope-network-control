@@ -162,9 +162,8 @@ maximum-rate values, and 0x22/0x23 with write/read of its enable state (00 off,
 01 on). The notes mark the 0.001 degree/second scale as tentative. Our payload
 0C B2 equals 3250, consistent with the screenshot's 3.25 under that scale. The
 reply 0A BD 0C B2 splits into 2749 and 3250; later both words were 3250. Exact
-word roles/order on COSMOS remain unverified. These four commands retain unknown
-labels in the live decoder until controlled menu-change correlation confirms them;
-the candidate meanings are preserved here rather than discarded.
+word roles/order remained open in this November session. The [December CPWI capture](../DIAGNOSTIC-COVERAGE.md#cpwi-motor-settings-through-the-pi-bridge-december-7-2026)
+subsequently matched both words to CPWI’s configured and maximum rates and established the scale on this mount. The Bridge decoder labels all four Custom Rate 9 operations.
 
 Backlash 7 directly matches both command payload 07 and later positive-backlash
 readback 07. Approach settings match the documented 0xFD data. The screenshots do
