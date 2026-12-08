@@ -803,7 +803,7 @@ Adapter-generation terminology: **Celestron Version 1 Wi-Fi — SkyQLink RN-171*
 
 ### Wi-Fi address and port reference
 
-Version 1 — SkyQLink RN-171: Direct / ad hoc normally uses 1.2.3.4, TCP port 2000 for telescope commands. WiFly settings are read through command mode on that same TCP connection. Do not assume newer-adapter management or discovery ports are available on Version 1.
+Version 1 — SkyQLink RN-171: Direct / ad hoc normally uses 1.2.3.4, TCP port 2000 for telescope commands. WiFly settings are read through command mode on that same TCP connection. See the [RN-171 command-mode reference for this adapter](engineering/CFM-WIFLY-AUX-PROGRAMMING.md#rn-171-command-mode-coverage) for the observed commands, expected replies, and how CFM changes UART speed. Do not assume newer-adapter management or discovery ports are available on Version 1.
 
 Version 2 and later — Celestron Wi-Fi / SkyPortal: the established direct-connect convention is also 1.2.3.4, TCP port 2000 for telescope commands. TCP 3000 is used for configuration/management; UDP 55555 (five 5s, not 5555 or 5000) is used for discovery advertisements. Availability depends on the adapter and firmware; these are reference defaults, not a guarantee for every future model.
 

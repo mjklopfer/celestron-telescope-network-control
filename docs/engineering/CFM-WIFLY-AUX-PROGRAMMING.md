@@ -18,6 +18,22 @@ All 11 handset packages passed verification and installed. CFM retried packages 
 
 The two restarts occurred inside the programming protocol. During package 7, CFM exhausted retries waiting for the expected data request for block 448. The capture contains nine occurrences of the same seven-byte response in that interval. Package 8 showed a similar pattern at block 580, with eight occurrences. The laptop used the same TCP connection throughout both retry intervals. The trace does not locate the cause of the initial bad block.
 
+## RN-171 command-mode coverage
+
+The physical adapter reported WiFly **2.40-CEL**. Microchip groups its family commands into Set, Get, Status, Action and File I/O. Chapter 4 gives the syntax, parameter values and bitmasks. It covers several firmware versions and modules. A command in the family reference needs separate confirmation before treating it as supported by this Celestron build. [WiFly Command Reference Manual DS50002230B, chapter 4](https://ww1.microchip.com/downloads/en/DeviceDoc/50002230B.pdf#page=77)
+
+| Operation | Evidence for this project |
+| --- | --- |
+| Enter remote command mode | CFM sent three dollar signs on the existing TCP 2000 connection, without a line terminator. The adapter returned `CMD`. Microchip specifies a 250 ms quiet interval before and after the escape. The project’s provisioning client waits for the prompt before issuing commands. |
+| Identify and inspect the adapter | CFM used `ver` and received the physical WiFly version. The application's settings reader also requests `get wlan`, `get ip`, `get uart` and `get option`. Those reads belong to provisioning and diagnostics. |
+| Switch the UART for CFM | The physical device accepted `set u i 115200` for programming and `set u i 19200` when returning to normal operation. The short parameter `i` means `instant`. This changes the current UART speed without saving a startup setting. The parameter `f` selects UART **flow control**. |
+| Return to telescope data | CFM sent `exit` and received `EXIT`. AUX messages and bootloader blocks travelled in data mode. The general manual describes automatic command-mode exit for the instant-rate command. The observed 2.40-CEL exchange included `AOK`, the adapter prompt and the explicit exit exchange. The Pi passes these bytes through unchanged. |
+| Save network settings | The provisioning code sets WLAN and DHCP parameters, checks readback and saves the configuration. It reads and restores the adapter’s configured space-replacement character. A dollar sign is the usual placeholder for embedded spaces. CFM’s temporary UART changes required no save. |
+
+Commands are case-sensitive. Use the full command keyword and the documented parameter abbreviations. Microchip distinguishes configured UART baud (`set u b`), immediate baud (`set u i`) and flow control (`set u f`). For factory reset the manual describes writing the default configuration and then rebooting. Factory reset and radio firmware replacement were outside this handset test. [Syntax and configuration lifecycle](https://ww1.microchip.com/downloads/en/DeviceDoc/50002230B.pdf#page=77) · [UART commands](https://ww1.microchip.com/downloads/en/DeviceDoc/50002230B.pdf#page=120) · [Factory reset](https://ww1.microchip.com/downloads/en/DeviceDoc/50002230B.pdf#page=21)
+
+The CFM exchanges above were demonstrated end to end. Coverage of additional status queries, GPIO options, file operations and radio-update commands varies with firmware. The pass-through lets the real adapter interpret incoming bytes, so adding a new supported physical command does not require an emulated reply in the Pi.
+
 ## Likely behavior on the AUX wiring
 
 Microchip documents **Data mode** as the bidirectional TCP-payload-to-UART path and **Command mode** as the RN-171's own ASCII settings interface. The captured `EXIT` response marks the transition back to Data mode. Bootloader blocks followed that transition on the network. [RN-171 evaluation guide, sections 2.3.1 and 2.3.2](https://ww1.microchip.com/downloads/en/DeviceDoc/50002183B.pdf#page=23)
