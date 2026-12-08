@@ -77,6 +77,8 @@ class Bridge:
         self.udp = None
         self.parser = FrameParser()
         self.client_parser = FrameParser()
+        self.upstream_echo_observed = False
+        self.echo_probe_prefix = b''
         self.local_lock = threading.Lock()
         self.local_requested = False
         self.local_enabled = False
@@ -432,6 +434,27 @@ class Bridge:
         the external application. No cached command or tracking rate is replayed.
         """
         self.last_client_activity = time.monotonic()
+        # CFM tests the data port once, with optional leading CR/LF and no
+        # terminator. Only recognize the probe before the first AUX frame.
+        if self.echo_probe_prefix is not None:
+            probe = b'hasEcho'
+            incoming = (self.echo_probe_prefix + raw).lstrip(b'\r\n')
+            if len(incoming) < len(probe) and probe.startswith(incoming):
+                self.echo_probe_prefix = incoming
+                return
+            self.echo_probe_prefix = None
+            if incoming.startswith(probe):
+                if self.upstream_echo_observed:
+                    try:
+                        self.client.sendall(probe)
+                    except OSError as error:
+                        self.close_client(f'writing CFM echo response failed: {error}')
+                        return
+                raw = incoming[len(probe):]
+                if not raw:
+                    return
+            else:
+                raw = incoming
         frames = self.client_parser.feed(raw)
         # A finite vector update consists of two complete AUX packets. Preserve
         # their adjacency upstream when both arrived together. Never wait for
@@ -503,7 +526,8 @@ class Bridge:
 
     def request(self, axis, command, timeout=1.2):
         """Send a controller query and wait within its reply deadline."""
-        self.send_local(motor_packet(axis, command), purpose='Bridge startup / verification')
+        query = motor_packet(axis, command)
+        self.send_local(query, purpose='Bridge startup / verification')
         deadline = time.monotonic() + timeout
         while not self.stopping.is_set() and time.monotonic() < deadline:
             try:
@@ -513,6 +537,8 @@ class Bridge:
             if not raw:
                 raise ConnectionError('Telescope closed the bridge connection')
             for frame in self.observe(raw, 'mount'):
+                if frame == query:
+                    self.upstream_echo_observed = True
                 if frame[2:5] == bytes((axis, 0x20, command)):
                     return frame[5:-1]
         return None
@@ -539,6 +565,7 @@ class Bridge:
             self.client_peer = None
             self.background_pending.clear()
             self.client_parser = FrameParser()
+            self.echo_probe_prefix = b''
             self.send_stops()
             self.emit('bridge_client', message=f'App client disconnected ({reason}); Stop attempted. Waiting for a new client.')
 

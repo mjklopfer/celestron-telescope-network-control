@@ -65,6 +65,8 @@ class BridgeTests(unittest.TestCase):
                             if command == 1 else b'')
                     body = bytes((3 + len(data), axis, frame[2], command)) + data
                     reply = b'\x3b' + body + bytes((-sum(body) & 255,))
+                    if self._testMethodName == 'test_cfm_echo_negotiation':
+                        connection.sendall(frame)
                     connection.sendall(reply[:2])
                     connection.sendall(reply[2:])
         except OSError:
@@ -119,6 +121,38 @@ class BridgeTests(unittest.TestCase):
             self.assertEqual([(f[2], f[4]) for f in replies],
                              [(f[3], f[4]) for f in expected])
             self.assertEqual([f for f in self.frames if f[4] in (0x02, 0x17)], expected)
+
+    def test_cfm_echo_negotiation(self):
+        with self.connect(self.bridge.listen_port) as client:
+            client.settimeout(2)
+            parser = FrameParser()
+            client.sendall(b'\r\nhas')
+            client.sendall(b'Echo')
+            result = bytearray()
+            while len(result) < 7:
+                part = client.recv(7 - len(result))
+                self.assertTrue(part)
+                result.extend(part)
+            self.assertEqual(result, b'hasEcho')
+            query = bytes.fromhex('3b 03 21 10 fe ce')
+            client.sendall(query)
+            received = []
+            while len(received) < 2:
+                chunk = client.recv(128)
+                self.assertTrue(chunk)
+                received.extend(parser.feed(chunk))
+            self.assertEqual(received[:2], [query, bytes.fromhex('3b 05 10 21 fe 05 18 af')])
+
+    def test_cfm_on_link_without_echo(self):
+        with self.connect(self.bridge.listen_port) as client:
+            client.settimeout(2)
+            client.sendall(b'hasEcho' + bytes.fromhex('3b 03 21 10 fe ce'))
+            result = bytearray()
+            while len(result) < 8:
+                part = client.recv(8 - len(result))
+                self.assertTrue(part)
+                result.extend(part)
+            self.assertEqual(result, bytes.fromhex('3b 05 10 21 fe 05 18 af'))
 
     def test_native_aux_transport(self):
         self.assertIsNone(self.bridge.udp)
