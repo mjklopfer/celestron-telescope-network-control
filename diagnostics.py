@@ -6,7 +6,7 @@ import re
 import socket
 import time
 import datetime as dt
-from celestron_probe import AuxProbe, NODES
+from celestron_probe import ACCESSORY_VERSION_NODES, AuxProbe, NODES
 from motor_control import AXES, angle, version
 from setup_backend import LiveRecorder, validate_endpoint, check_direct_route
 from wifly_configure import Session, sanitize
@@ -18,6 +18,10 @@ WIFI_QUERIES = ('ver', 'get mac', 'get wlan', 'get ip', 'get uart', 'get com',
                 'get dns', 'get ftp', 'get everything', 'get ip a',
                 'show connection', 'show io', 'show net n', 'ls')
 BASE_WIFI_QUERIES = WIFI_QUERIES[:14]
+# Table 4-17 GETs plus legacy/optional groups, each reported independently.
+CONFIG_WIFI_QUERIES = tuple(q for q in WIFI_QUERIES if q == 'ver' or q.startswith('get ')) + (
+    'get adhoc', 'get qsensor')
+
 
 TIME_SITE_QUERIES = (
     (0xb0, 'GPS (optional)', ((0x36, 'TIME_VALID'), (0x37, 'GPS_LINKED'),
@@ -58,7 +62,13 @@ def clock_summary(replies):
     return fields
 
 
-def motor_queries(address, deep=True):
+def motor_queries(address, deep=True, settings_only=False):
+    if settings_only:
+        settings = tuple(q for q in MOTOR_SETTING_QUERIES if q[0] != 0x13)
+        settings += ((0x21, 'GET_CUSTOM_RATE_9'), (0x23, 'GET_CUSTOM_RATE_9_ENABLE'))
+        if address == 0x10:
+            settings += ((0x05, 'GET_MODEL'), (0x3B, 'POLL_CORDWRAP'), (0x3C, 'GET_CORDWRAP_POS'))
+        return settings
     if not deep:
         return MOTOR_SETTING_QUERIES
     extra = ((0x18, 'AT_INDEX'), (0x3B, 'POLL_CORDWRAP'), (0x3C, 'GET_CORDWRAP_POS')) if address == 0x10 else ((0x12, 'LEVEL_DONE'),)
@@ -66,6 +76,19 @@ def motor_queries(address, deep=True):
 
 
 def decode_motor_setting(command, reply):
+    if command == 0x05:
+        if len(reply) != 2:
+            raise ValueError('Expected two model identification bytes')
+        return f'Motor model ID 0x{reply.hex()}'
+    if command == 0x21:
+        if len(reply) != 4:
+            raise ValueError('Expected two 16-bit rate values')
+        return (f'Configured {int.from_bytes(reply[:2], "big") / 1000:.3f}°/s, '
+                f'maximum {int.from_bytes(reply[2:], "big") / 1000:.3f}°/s')
+    if command == 0x23:
+        if reply not in (bytes([0]), bytes([1])):
+            raise ValueError('Expected a Boolean enable flag')
+        return 'Enabled' if reply[0] else 'Disabled'
     if command == 0x3C:
         if len(reply) != 3:
             raise ValueError('Expected three position bytes')
@@ -91,19 +114,29 @@ def decode_motor_setting(command, reply):
     return f'{value} (backlash compensation, 0–99)'
 
 
-def endpoint_catalog(deep=False):
+def wifi_queries(deep, settings_only):
+    if settings_only:
+        return CONFIG_WIFI_QUERIES
+    return WIFI_QUERIES if deep else BASE_WIFI_QUERIES
+
+
+def diagnostic_nodes(settings_only):
+    return NODES | ACCESSORY_VERSION_NODES if settings_only else NODES
+
+
+def endpoint_catalog(deep=False, settings_only=False):
     """Enumerate documented reads, not every possible or vendor-private command."""
-    items = [('Wi-Fi adapter', command) for command in (WIFI_QUERIES if deep else BASE_WIFI_QUERIES)]
-    for address, name in NODES.items():
+    items = [('Wi-Fi adapter', command) for command in wifi_queries(deep, settings_only)]
+    for address, name in diagnostic_nodes(settings_only).items():
         items.append((name, f'AUX 0x{address:02X} / GET_VER 0xFE'))
         if address in AXES:
             items.extend((name, f'AUX 0x{address:02X} / GET_POSITION 0x01 / sample {sample}')
-                         for sample in (1, 2))
+                         for sample in (1, 2) if not settings_only)
             items.extend((name, f'AUX 0x{address:02X} / {label} 0x{command:02X}')
-                         for command, label in motor_queries(address, deep))
+                         for command, label in motor_queries(address, deep, settings_only))
     for address, name, queries in TIME_SITE_QUERIES:
         items.extend((name, f'AUX 0x{address:02X} / {label} 0x{command:02X}')
-                     for command, label in queries if deep or command not in (0x08, 0x55))
+                     for command, label in queries if deep or settings_only or command not in (0x08, 0x55))
     return items
 
 
@@ -183,14 +216,14 @@ class DiagnosticAborted(Exception):
 
 
 @exclusive_endpoint
-def diagnose(host, port, callback=lambda event: None, deep=False, cancel=None, interface_mode="legacy"):
+def diagnose(host, port, callback=lambda event: None, deep=False, cancel=None, interface_mode="legacy", settings_only=False):
     """Read WiFly settings and both motor controllers, reporting replies and failures separately."""
     if interface_mode not in ("legacy", "modern"):
         raise ValueError("Use read-only management diagnostics for computer proxies")
     host, port = validate_endpoint(host, port)
     recorder = LiveRecorder(callback, ())
     report = {'host': host, 'port': port, 'settings_changed': False,
-              'movement_sent': False, 'deep_diagnostics': deep, 'rows': [], 'wifi_verified': False,
+              'movement_sent': False, 'deep_diagnostics': deep, 'configuration_dump': settings_only, 'rows': [], 'wifi_verified': False,
               'motor_positions_verified': False,
               'observed_at_utc': dt.datetime.now(dt.timezone.utc).isoformat(),
               'host_clock': {'local_iso': dt.datetime.now().astimezone().isoformat(),
@@ -199,7 +232,7 @@ def diagnose(host, port, callback=lambda event: None, deep=False, cancel=None, i
               'location_status': 'No documented WiFly geographic-site read. AUX GPS values, if any, are listed separately; host location is not inferred.',
               'time_site_note': 'Reported device data only; not computer time. '
                                 'Optional GPS/RTC presence and data accuracy are not assumed.'}
-    catalog = [item for item in endpoint_catalog(deep) if interface_mode == 'legacy' or item[0] != 'Wi-Fi adapter']
+    catalog = [item for item in endpoint_catalog(deep, settings_only) if interface_mode == 'legacy' or item[0] != 'Wi-Fi adapter']
     report['interface_mode'] = interface_mode
     report['endpoint_catalog'] = [dict(device=device, endpoint=endpoint) for device, endpoint in catalog]
 
@@ -225,7 +258,7 @@ def diagnose(host, port, callback=lambda event: None, deep=False, cancel=None, i
                     try:
                         check_cancel()
                         session.enter()
-                        for command in (WIFI_QUERIES if deep else BASE_WIFI_QUERIES):
+                        for command in wifi_queries(deep, settings_only):
                             check_cancel()
                             try:
                                 reply = session.command(command)
@@ -258,7 +291,7 @@ def diagnose(host, port, callback=lambda event: None, deep=False, cancel=None, i
         motor_versions = {}
         try:
             probe.receive(.6)
-            for axis, name in NODES.items():
+            for axis, name in diagnostic_nodes(settings_only).items():
                 check_cancel()
                 reply = probe.query(axis, 0xfe, attempts=2 if axis in AXES else 1)
                 endpoint = f'AUX 0x{axis:02X} / GET_VER 0xFE'
@@ -270,7 +303,7 @@ def diagnose(host, port, callback=lambda event: None, deep=False, cancel=None, i
                 if axis not in AXES:
                     continue
                 # Two samples distinguish a valid stationary position from silence.
-                for sample in range(2):
+                for sample in range(0 if settings_only else 2):
                     check_cancel()
                     reply = probe.query(axis, 0x01)
                     endpoint = f'AUX 0x{axis:02X} / GET_POSITION 0x01 / sample {sample + 1}'
@@ -284,7 +317,7 @@ def diagnose(host, port, callback=lambda event: None, deep=False, cancel=None, i
                     else:
                         positions.pop(axis, None)
                         row(name, endpoint, 'NO VALID REPLY', 'Timed out' if reply is None else 'Unknown interpretation; raw ' + reply.hex())
-                for command, label in motor_queries(axis, deep):
+                for command, label in motor_queries(axis, deep, settings_only):
                     check_cancel()
                     endpoint = f'AUX 0x{axis:02X} / {label} 0x{command:02X}'
                     reply = probe.query(axis, command, attempts=1)
@@ -299,7 +332,7 @@ def diagnose(host, port, callback=lambda event: None, deep=False, cancel=None, i
                             row(name, endpoint, 'REPLY', f'{value}; raw {reply.hex()}')
             report['motor_positions_verified'] = len(positions) == len(AXES)
             report['motor_firmware_verified'] = all(a in motor_versions for a in AXES)
-            report['time_site'] = read_time_site(probe, row, deep, check_cancel)
+            report['time_site'] = read_time_site(probe, row, deep or settings_only, check_cancel)
         finally:
             probe.close()
     except DiagnosticAborted:
@@ -314,7 +347,7 @@ def diagnose(host, port, callback=lambda event: None, deep=False, cancel=None, i
             if endpoint not in queried:
                 row(device, endpoint, 'NOT QUERIED',
                     'Session unavailable or interrupted; no conclusion about endpoint support')
-        report['wifly_clock'] = clock_summary(report.get('wifly_clock_replies', {})) if interface_mode == 'legacy' else {}
+        report['wifly_clock'] = clock_summary(report.get('wifly_clock_replies', {})) if interface_mode == 'legacy' and not settings_only else {}
         for field, value in report['wifly_clock'].items():
             row('WiFly clock', field, 'REPORTED' if value != 'Not reported' else 'NOT REPORTED', str(value))
         report['log_directory'] = str(recorder.directory)

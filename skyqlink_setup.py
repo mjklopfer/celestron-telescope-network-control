@@ -1484,6 +1484,9 @@ class SetupApp(ttk.Frame):
         diagnostic_controls.grid(row=0, columnspan=2, sticky='ew')
         self.diagnostic_button = ttk.Button(diagnostic_controls, text='Run read-only diagnostics', command=self.start_diagnostics)
         self.diagnostic_button.pack(side='left')
+        self.config_dump_button = ttk.Button(diagnostic_controls, text='Dump configuration & versions',
+                                             command=lambda: self.start_diagnostics(settings_only=True))
+        self.config_dump_button.pack(side='left', padx=4)
         self.diagnostic_cancel = threading.Event()
         self.diagnostic_running = False
         self.diagnostic_abort_button = ttk.Button(diagnostic_controls, text='Abort diagnostics', state='disabled', command=self.abort_diagnostics)
@@ -2349,7 +2352,7 @@ class SetupApp(ttk.Frame):
             self.diagnostic_abort_button.configure(state='disabled')
             self.diagnostic_status.set('Stopping diagnostics after the current query finishes or times out. Results already received will be kept…')
 
-    def start_diagnostics(self):
+    def start_diagnostics(self, settings_only=False):
         if self.selection_pending:
             self.status.set('Apply Module & Profile or Cancel selection before operating the telescope.')
             return
@@ -2362,7 +2365,7 @@ class SetupApp(ttk.Frame):
         except ValueError as error:
             self.status.set(str(error))
             return
-        deep = self.deep_diagnostics.get()
+        deep = self.deep_diagnostics.get() and not settings_only
         if deep and not messagebox.askyesno('Deep Diagnostics Read',
                 'Poll additional model-dependent AUX registers and extended WiFly settings?\n'
                 'This takes longer and may disrupt an older controller connection. Keep the mount stationary and other controllers disconnected.\n'
@@ -2389,7 +2392,7 @@ class SetupApp(ttk.Frame):
                 if diagnostic_mode == 'proxy':
                     report = diagnose_proxy(host, port, callback=self.events.put, cancel=self.diagnostic_cancel)
                 else:
-                    report = self.diagnostic(host, port, callback=self.events.put, cancel=self.diagnostic_cancel, **({'deep': True} if deep else {}), **({'interface_mode': 'modern'} if diagnostic_mode == 'modern' else {}))
+                    report = self.diagnostic(host, port, callback=self.events.put, cancel=self.diagnostic_cancel, **({'settings_only': True} if settings_only else {}), **({'deep': True} if deep else {}), **({'interface_mode': 'modern'} if diagnostic_mode == 'modern' else {}))
             except Exception as error:
                 report = {'error': str(error)}
             self.events.put({'event': 'diagnostic_done', 'report': report})
@@ -2598,6 +2601,7 @@ class SetupApp(ttk.Frame):
         for widget in (self.read_button, self.upload_button, self.show):
             widget.configure(state='disabled' if locked else 'normal')
         self.diagnostic_button.configure(state='disabled' if locked else 'normal')
+        self.config_dump_button.configure(state='disabled' if locked or self.interface_kind() == 'proxy' else 'normal')
         self.recovery_button.configure(state='disabled' if locked else 'normal')
         self.time_apply_button.configure(state='disabled' if locked else 'normal')
         self.time_sync_button.configure(state='disabled' if locked else 'normal')
@@ -3116,7 +3120,7 @@ class SetupApp(ttk.Frame):
                     self.diagnostic_abort_button.configure(state='disabled')
                     self.set_busy(False)
                     report = event['report']
-                    if self.calibration is not None and not report.get('saved_report'):
+                    if self.calibration is not None and not report.get('saved_report') and not report.get('configuration_dump'):
                         try:
                             identify_profile(self.calibration, report)
                             save_config(self.calibration)
@@ -3124,13 +3128,16 @@ class SetupApp(ttk.Frame):
                             self.append('Calibration matched by adapter MAC; network address updated.')
                         except (ValueError, OSError, KeyError) as error:
                             self.append('Calibration identity: ' + str(error))
-                    self.time_zone.set(report.get('wifly_clock', {}).get('Zone setting (raw)', 'Not reported'))
-                    identity = next((row.get('reply', '') for row in report.get('rows', []) if row.get('endpoint') == 'get mac'), '')
-                    evidence = self.check_uptime_evidence(identity, report.get('wifly_clock', {}))
-                    self.append('Reset check: ' + evidence)
+                    if not report.get('configuration_dump'):
+                        self.time_zone.set(report.get('wifly_clock', {}).get('Zone setting (raw)', 'Not reported'))
+                        identity = next((row.get('reply', '') for row in report.get('rows', []) if row.get('endpoint') == 'get mac'), '')
+                        evidence = self.check_uptime_evidence(identity, report.get('wifly_clock', {}))
+                        self.append('Reset check: ' + evidence)
                     text = ('Wi-Fi: ' + ('VERIFIED' if report.get('wifi_verified') else 'NOT VERIFIED') +
                             ' | Motor firmware: ' + ('VERIFIED' if report.get('motor_firmware_verified') else 'NOT VERIFIED') +
                             ' | Both motor positions: ' + ('VERIFIED' if report.get('motor_positions_verified') else 'NOT VERIFIED'))
+                    if report.get('configuration_dump'):
+                        text = 'Configuration and version results: ' + str(report.get('log_directory', '')) + '/report.json'
                     if report.get('aborted'):
                         text = 'ABORTED — partial results retained | ' + text
                     if report.get('saved_report'):

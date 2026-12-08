@@ -21,6 +21,8 @@ NODES = {0x01: 'Main board', 0x04: 'Hand controller', 0x0d: 'Hand controller plu
          0x10: 'Azimuth motor', 0x11: 'Elevation motor', 0x12: 'Focuser',
          0xb0: 'GPS', 0xb2: 'RTC (model-dependent)', 0xb5: 'Wi-Fi adapter', 0xb6: 'Battery',
          0xb7: 'Charger', 0xbf: 'Light'}
+ACCESSORY_VERSION_NODES = {0xb4: 'StarSense camera', 0xbb: 'Dew heater',
+                           0xb9: 'StarSense AutoGuider', 0xbd: 'StarSense accessory'}
 PORTS = (23, 80, 443, 2000, 3000, 4030, 8080)
 
 
@@ -64,9 +66,9 @@ def packet(destination, command):
     """Build a checksummed AUX request permitted by this module."""
     allowed = ({0x01, 0x02, 0x03, 0x04, 0x33, 0x36, 0x37, 0x07, 0x08, 0x55, 0xa0, 0xfe}
                if destination == 0xb0 else {0x03, 0x04, 0x33, 0xfe}
-               if destination == 0xb2 else ({0x01, 0x13, 0x15, 0x40, 0x41, 0x47, 0xfc, 0xfe}
-                     | ({0x18, 0x3b, 0x3c} if destination == 0x10 else {0x12}))
-               if destination in (0x10, 0x11) else {0xfe} if destination in NODES else set())
+               if destination == 0xb2 else ({0x01, 0x13, 0x15, 0x21, 0x23, 0x40, 0x41, 0x47, 0xfc, 0xfe}
+                     | ({0x05, 0x18, 0x3b, 0x3c} if destination == 0x10 else {0x12}))
+               if destination in (0x10, 0x11) else {0xfe} if destination in NODES or destination in ACCESSORY_VERSION_NODES else set())
     if command not in allowed:
         raise ValueError('Probe only permits read commands')
     body = bytes((3, 0x20, destination, command))

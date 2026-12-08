@@ -142,7 +142,7 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(result['0xB2']['UTC_TIME']['value'], [12, 34, 56])
         self.assertEqual(len(rows), 14)
 
-    def run_diagnostic(self, missing=None):
+    def run_diagnostic(self, missing=None, settings_only=False):
         Probe.missing_axis = missing
         Probe.calls = []
         Session.commands = []
@@ -152,8 +152,26 @@ class DiagnosticTests(unittest.TestCase):
              patch.object(diagnostics.socket, 'create_connection', return_value=MagicMock()), \
              patch.object(diagnostics, 'Session', Session), \
              patch.object(diagnostics, 'AuxProbe', Probe):
-            report = diagnostics.diagnose('192.0.2.231', 2000, events.append, deep=True)
+            report = diagnostics.diagnose('192.0.2.231', 2000, events.append, deep=True, settings_only=settings_only)
         return report, events
+
+    def test_configuration_dump_uses_only_version_and_configuration_reads(self):
+        report, _ = self.run_diagnostic(settings_only=True)
+        self.assertEqual(Session.commands, list(diagnostics.CONFIG_WIFI_QUERIES))
+        self.assertTrue(all(q == 'ver' or q.startswith('get ') for q in Session.commands))
+        self.assertIn('get everything', Session.commands)
+        self.assertIn((0xbb, 0xfe), Probe.calls)
+        for axis in (0x10, 0x11):
+            self.assertIn((axis, 0x21), Probe.calls)
+            self.assertIn((axis, 0x23), Probe.calls)
+            self.assertNotIn((axis, 1), Probe.calls)
+        self.assertNotIn((0x11, 0x05), Probe.calls)
+        self.assertNotIn('test-secret', str(report))
+        self.assertTrue(report['configuration_dump'])
+        self.assertFalse(report['movement_sent'] or report['settings_changed'])
+        self.assertIn('2.271', diagnostics.decode_motor_setting(0x21, bytes.fromhex('08df0cb2')))
+        with self.assertRaises(ValueError):
+            diagnostics.decode_motor_setting(0x23, bytes([9]))
 
     def test_valid_zero_positions_and_optional_node_timeout(self):
         report, events = self.run_diagnostic()
