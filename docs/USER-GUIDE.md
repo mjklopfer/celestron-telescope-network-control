@@ -384,6 +384,10 @@ Disconnect CPWI and keep the dashboard stopped to free the motor client slot. In
 
 On December 7, CFM’s automatic Wi-Fi search received the Pi Bridge advertisement and logged `Foreign broadcast packet`. It then selected the physical WiFly at `192.168.1.231:2000`, where the socket reset while the Bridge held the telescope connection. Entering the Pi address in the default-IP field left automatic discovery active. For a direct discovery test, select manual Wi-Fi discovery, then check that the log’s `Connecting to Telescope at` line names the Pi before interpreting the result.
 
+**Verified CFM settings on the Pi 5 installation:** Wi-Fi, **Manual** discovery, IP `192.168.1.184`, TCP port `2000`. On December 7 at 4:19 p.m. Pacific, **Seek Devices** reached the Bridge and probed both real motor controllers. Each returned model bytes `15 83` and version bytes `05 18` (5.24). CFM reported a short model response on each axis. The packets in those error messages matched the echoed requests, which preceded the actual motor replies in the Bridge capture. Manual addressing verifies the connection path. CFM recognition of a programmable motor controller and firmware updating through this path remain unverified.
+
+CFM listed **WiFi Accessory (AMW007)** with **App version = 0.1.0.0** at the Pi address. That entry is the Bridge’s emulated Wi-Fi identity (`COSMOSBridge-AMW007-0.1.0.0, Python proxy`). The real motor controllers appear under their own identities when recognized.
+
 #### Check the mount configuration in CPWI
 
 In the verified session, **Mount Configuration** displayed Sidereal tracking, RA/Dec backlash compensation of 13/17, and autoguider rates of 85/85. The second panel showed cordwrap off, Custom Rate 9 on at 2.3°/s, and altitude slew limits off with displayed bounds of 0° and 90°. These screenshots capture the settings before later edits. Opening the panel is sufficient to inspect the values.
