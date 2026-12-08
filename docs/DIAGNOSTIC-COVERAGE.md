@@ -107,6 +107,8 @@ In **Diagnostics**, select **Dump configuration & versions**. The app writes a t
 
 After leaving WiFly command mode, the app queries firmware for each cataloged AUX address, including the optional StarSense and dew-controller addresses. For the Cosmos motors it reads both directional backlash values, autoguide rate, GoTo approach, Custom Rate 9 configured and maximum speeds, and its enable flag. Azimuth also supplies the model identifier, cordwrap enable state and boundary. GPS and RTC queries report their available time, site and receiver information. Accessories with only a verified version query are listed at that level. AUX has no universal command for enumerating every private device setting. An unanswered query does not establish physical absence. The modern AUX profile skips WiFly ASCII commands.
 
+**Pi 5 hardware result, December 7, 2026.** Through the Pi pass-through the physical RN-171 returned its version and all 16 GET responses, including the full settings dump, legacy ad hoc settings and sensor configuration. Both axes returned their Custom Rate 9 settings. The handset reported its running application 5.36.6210 and both motors reported 5.24. The report contains 35 replies and 27 unanswered optional queries. No movement, configuration write, save or reset was sent. The private Wi-Fi configuration and raw log remain with the operator.
+
 ## Audited additions
 
 | Interface | Deep-mode reads |

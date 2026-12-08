@@ -88,6 +88,6 @@ The recovery run lasted 12 minutes 13 seconds, from the first package load at 17
 | Final database, package 11 | 17:41:51 | Verified and installed. CFM then issued a handset reset. |
 | WiFly UART restoration | 17:41:52 | The physical adapter returned `AOK` to `set u i 19200` and `EXIT` to `exit`. CFM closed the connection. |
 
-The operator confirmed completion. CFM exited at 17:42:39. The running handset application was read back after the earlier direct update. There was no separate post-retry version scan before CFM exited. CFM had no applicable Cosmos motor-controller packages. This run establishes handset programming through the physical SkyQLink with the Pi in pass-through mode.
+The operator confirmed completion. CFM exited at 17:42:39. The running handset application was read back after the earlier direct update. At 17:58 Pacific, after CFM exited, the Pi configuration dump received a fresh handset GET_VER reply (`05 24 18 42`, application 5.36.6210) and both motor version replies (`05 18`, 5.24). CFM had no applicable Cosmos motor-controller packages. This run establishes handset programming through the physical SkyQLink with the Pi in pass-through mode.
 
 The local retry capture contains 28,622 IPv4 packets between the Windows client and the Pi, plus 23 between the client and the physical adapter during subsequent CPWI startup. Separate one-second TCP samples from the Pi cover its client and adapter connections. The earlier failed run and its queue statistics are retained separately.
