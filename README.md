@@ -2,11 +2,11 @@
 
 <img src="assets/icons/cosmos90gt.png" alt="Celestron telescope icon with WiFi on the telescope body" width="128" height="128">
 
-**Telescope control over Wi-Fi (WiFi), using direct/ad hoc and infrastructure networks, with specialized V1 WiFly / SkyQLink RN-171 support for the Celestron COSMOS 90GT WiFi Telescope.**
+**Wi-Fi control for the Celestron COSMOS 90GT WiFi Telescope and other Celestron Wi-Fi telescope controllers, over a direct connection or an existing network.**
 
 A cross-platform Python desktop application for motor control, encoder readback,
 module discovery, diagnostics and Wi-Fi setup. An optional bridge lets compatible
-modern Celestron control applications communicate with legacy SkyQLink hardware.
+modern Celestron control applications communicate with the COSMOS 90GT’s original SkyQLink RN-171 Wi-Fi adapter. The separate modern Celestron profile uses AUX over TCP and has been tested with the ESP32 simulator.
 Celestron Firmware Manager can update a NexStar+ handset through the Raspberry Pi Bridge and a physical SkyQLink. On our Cosmos 90GT, CFM verified and installed all 11 handset packages over Wi-Fi in firmware pass-through mode. [CFM setup and verified results](docs/USER-GUIDE.md#use-celestron-firmware-manager-through-the-physical-skyqlink)
 
 [User guide](docs/USER-GUIDE.md) · [Runtime options](docs/RUNTIME-OPTIONS.md) ·
@@ -21,10 +21,7 @@ Celestron Firmware Manager can update a NexStar+ handset through the Raspberry P
 
 ![Celestron Telescope Network Control with Control Bridge enabled](docs/screenshots/network-control-1.1.png)
 
-Current Windows interface with **Control Bridge ON** using the SkyQLink profile
-on an infrastructure network. The green connection indicator confirms fresh
-telescope feedback; the yellow Motor control marker identifies bridge operation.
-IP addresses shown belong to this example session; use your own addresses.
+*Screenshot showing the Windows interface with Control Bridge ON and the SkyQLink profile selected on an infrastructure network. The green connection indicator confirms fresh telescope feedback. The yellow Motor control marker shows that the Bridge is active. The IP addresses are examples from this session.*
 
 ## Optional helper for NexStar+ USB over Wi-Fi
 
@@ -223,7 +220,11 @@ Infrastructure mode can use one shared network. The app does not configure
 hotspots, operating-system routing or firewalls. See the
 [user guide](docs/USER-GUIDE.md#control-bridge) for exact steps and port details.
 
-Windows CPWI 2.5.9 discovered the Pi 5 Bridge and read both motor firmware versions on the real mount. Follow the [CPWI connection and dashboard handoff](docs/USER-GUIDE.md#connect-cpwi-through-the-pi-bridge). The [endpoint reference](docs/DIAGNOSTIC-COVERAGE.md#cpwi-motor-settings-through-the-pi-bridge-december-7-2026) covers Custom Rate 9 and the settings observed during that test.
+### Using the Bridge with Celestron CPWI on the COSMOS 90GT
+
+To use Celestron’s CPWI over Wi-Fi with the COSMOS 90GT’s original SkyQLink adapter, run the Control Bridge. It presents the Wi-Fi interface CPWI expects and relays commands and replies to the mount through the physical SkyQLink. In CPWI on Windows, select **Connect → WiFi** after releasing the optical dashboard’s motor connection. [CPWI connection and dashboard handoff](docs/USER-GUIDE.md#connect-cpwi-through-the-pi-bridge)
+
+On our COSMOS 90GT, CPWI 2.5.9 discovered the Raspberry Pi 5 Bridge, reported **Mount Found** and read firmware **5.24** from both motor controllers. The endpoint reference records Custom Rate 9 and the other mount settings observed during that session. [CPWI motor settings](docs/DIAGNOSTIC-COVERAGE.md#cpwi-motor-settings-through-the-pi-bridge)
 
 ## Telescope Wi-Fi modes and physical switch
 
@@ -272,7 +273,7 @@ xvfb-run -a python -m unittest discover -v
 Automated checks use fakes/loopback and do not command real telescope movement.
 [Release notes](docs/RELEASE-1.1.md), [validation](docs/VALIDATION.md) and the
 [roadmap](docs/DEVELOPMENT-ROADMAP.md) record implemented, tested and pending work.
-The [hardware coverage table](docs/DIAGNOSTIC-COVERAGE.md#december-3-aux-results-on-the-installed-mount) lists the replies for all 12 AUX addresses queried on the installed telescope, including the NexStar+ hand controller.
+The [hardware coverage table](docs/DIAGNOSTIC-COVERAGE.md#reading-the-aux-device-inventory) lists the replies for all 12 AUX addresses queried on the installed telescope, including the NexStar+ hand controller.
 The [user guide](docs/USER-GUIDE.md#use-the-esp32-as-a-bench-telescope) covers GPS polling, UTC synchronization and setup recall. The [ESP32 sham telescope](hardware/esp32-simulator/README.md#connect-the-bridge-to-the-bench) exposes simulated motors and sensor-backed GPS and RTC over Wi-Fi. Commercial modern-module provisioning and physical AUX integration remain separate hardware validation items. See the [ESP32 project](hardware/esp32-simulator/README.md)
 and [HomeBrew research](docs/HOMEBREW-INTERFACES.md).
 

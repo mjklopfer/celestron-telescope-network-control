@@ -6,6 +6,8 @@ this same icon near the project title.
 
 ## Published assets
 
+![Telescope icon in SVG, 512 px PNG, 1024 px PNG, Windows ICO and macOS ICNS formats](../assets/icons/desktop-icon-previews.svg)
+
 All formats are committed under [assets/icons](../assets/icons/README.md):
 
 | File | Intended use |
