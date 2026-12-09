@@ -11,7 +11,7 @@
 #include "bench_accessories.h"
 #include "portal_page.h"
 
-const char *IDENTITY = "COSMOS-SIM-AMW007-0.3.4.0, ESP32 simulator";
+const char *IDENTITY = "COSMOS-SIM-AMW007-0.3.5.0, ESP32 simulator";
 const char *AP_PASSWORD = "cosmossetup"; // Bench setup hotspot; no router credentials in source.
 WebServer web(80);
 DNSServer dns;
@@ -29,6 +29,8 @@ String recoveryReason;
 bool recoveryBoot = false;
 uint8_t frame[64];
 size_t frameUsed = 0;
+const char echoProbe[] = "hasEcho";
+size_t echoProbeOffset = 0;
 bool setupAP = false, wasConnected = false, listeners = false, storageOK = false;
 bool hadControl = false;
 bool scanRequested = false;
@@ -85,7 +87,7 @@ void portal() {
     "padding:12px;box-sizing:border-box;width:100%;margin:8px 0}select{font:inherit;width:100%;padding:12px}"
     ".choice{display:block;margin:14px 0}.choice input{width:auto;margin-right:12px}"
     "[hidden]{display:none!important}.scanning{color:#ffcc66}small{color:#b9c9da}</style>"
-    "<h1>COSMOS telescope simulator</h1><p>Version 0.3.4. Virtual axes, GPS and RTC. No physical motors are connected.</p>";
+    "<h1>COSMOS telescope simulator</h1><p>Version 0.3.5. Virtual axes, GPS and RTC. No physical motors are connected.</p>";
   if (recoveryReason.length()) {
     page += "<section role='alert' style='border:2px solid #ff9b87;padding:16px'>"
       "<h2>Wi-Fi connection failed</h2><p>" + html(recoveryReason) + "</p>"
@@ -249,6 +251,16 @@ void recoverConnection() {
 
 // Reassemble bounded AUX frames, validate checksums, echo and answer virtual commands.
 void receiveByte(uint8_t byte) {
+  // CFM asks once at connection start whether request frames will be echoed.
+  // Accept fragmented input and leave the first binary frame intact.
+  if (echoProbeOffset < sizeof(echoProbe) - 1) {
+    if (echoProbeOffset == 0 && (byte == '\r' || byte == '\n')) return;
+    if (byte == echoProbe[echoProbeOffset]) {
+      if (++echoProbeOffset == sizeof(echoProbe) - 1) control.print(echoProbe);
+      return;
+    }
+    echoProbeOffset = sizeof(echoProbe) - 1;
+  }
   if (!frameUsed && byte != 0x3b) return;
   frame[frameUsed++] = byte;
   if (frameUsed == 2 && (frame[1] < 3 || frame[1] > 32)) { frameUsed = 0; return; }
@@ -378,7 +390,7 @@ void setup() {
   web.on("/configure", HTTP_POST, configure);
   web.on("/scan", HTTP_GET, scanNetworks);
   web.onNotFound(portal);
-  Serial.println("BOOT COSMOS ESP32 sham telescope v0.3.4 -- no physical telescope connection");
+  Serial.println("BOOT COSMOS ESP32 sham telescope v0.3.5 -- no physical telescope connection");
   if (recoveryBoot) Serial.println("RECOVERY_BOOT staying in setup until configuration is corrected");
   if (!recoveryBoot && savedMode != "hotspot" && savedSSID.length()) {
     WiFi.begin(savedSSID.c_str(), savedPassword.c_str());
@@ -455,7 +467,7 @@ void loop() {
     if (incoming) {
       if (control && control.connected()) incoming.stop();
       else {
-        mount.stop(); frameUsed = 0; control = incoming; hadControl = true; control.setNoDelay(true);
+        mount.stop(); frameUsed = 0; echoProbeOffset = 0; control = incoming; hadControl = true; control.setNoDelay(true);
         lastControl = now; Serial.println("CLIENT_CONNECTED simulated AUX only");
       }
     }

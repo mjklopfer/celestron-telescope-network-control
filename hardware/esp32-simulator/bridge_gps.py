@@ -17,9 +17,15 @@ def poll(host, port=2000, sync_rtc=False):
     with socket.create_connection((host, port), timeout=4) as sock:
         if reply(sock, 0xee, 0xfe) != b"CSIMGPS1":
             raise ValueError("Expected the sensor-equipped ESP32 sham controller (0.3.2+)")
+        versions = {}
+        for device, address in (("GPS", 0xb0), ("RTC", 0xb2)):
+            version = reply(sock, address, 0xfe)
+            if len(version) != 2:
+                raise ValueError(f"Invalid emulated {device} version reply")
+            versions[device] = f"{version[0]}.{version[1]}"
         source_byte = reply(sock, 0xee, 5)
         source = {0: "unavailable", 1: "gnss", 2: "manual"}[source_byte[0]]
-        result = {"current_site_source": source, "current_site": None}
+        result = {"emulated_accessory_versions": versions, "current_site_source": source, "current_site": None}
         if reply(sock, 0xb0, 0x37) == b"\x01":
             result["current_site"] = {"latitude_deg": degrees(reply(sock, 0xb0, 1)),
                                       "longitude_deg": degrees(reply(sock, 0xb0, 2))}

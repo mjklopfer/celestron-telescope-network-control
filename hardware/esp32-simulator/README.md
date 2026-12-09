@@ -16,6 +16,24 @@ Read the current IP from USB `STATUS` at 115200 baud. Select **Direct AUX** and 
 | RTC 0xB2 | Read month/day, year and UTC with 0x03, 0x04 and 0x33. Set them with 0x83 (month, day), 0x84 (big-endian year) and 0xB3 (hour, minute, second). Each field is binary. 0xFE reports the simulated accessory version. |
 | Bench-only 0xEE | 0x01 takes signed 24-bit latitude then longitude, big-endian fractions of a turn, and selects a manual site. 0x02 with no data restores GNSS. Both acknowledge with an empty payload. Use these extensions only after identifying the simulated endpoint on port 3000. |
 
+### Find the emulated GPS and RTC
+
+Poll AUX `GET_VER` (`0xFE`, empty payload) on TCP 2000. Starting with bench build 0.3.5, GPS at `0xB0` returns `01 01` (1.1) and RTC at `0xB2` returns `01 02` (1.2). Build 0.3.4 returned `01 00` for both. These are software versions of the simulated accessories. Both devices answer version requests even when the GPS lacks a fix or the clock is unset. To identify the simulator itself, read its management `version` on TCP 3000 or the private AUX signature `CSIMGPS1` at `0xEE/0xFE`.
+
+Run `python hardware/esp32-simulator/bridge_gps.py SIMULATOR_IP` to read both versions through the Wi-Fi data socket. The same helper accepts a Bridge address if its upstream is the simulator. To check Celestron Firmware Manager separately, release the data socket and use **Seek Devices** with the ESP32's IP and port 2000. With bench build 0.3.5, CFM 3.0.6295 recognized the initial `hasEcho` handshake on the data socket and listed three distinct devices on the bench:
+
+| CFM device | Source | CFM app version |
+| --- | --- | --- |
+| WiFi Accessory (AMW007) | ESP32 network adapter | 0.3.5.0 |
+| Cosmos_AZM | Simulated azimuth motor controller | 5.24.0 |
+| Cosmos_ALT | Simulated elevation motor controller | 5.24.0 |
+
+CFM logged `linkHasEcho = true`, correctly matched both motor replies and found no Dec Switch. Build 0.3.4 echoed AUX frames but left the initial echo probe unanswered, allowing CFM to associate late motor replies with other destinations. The newer firmware announces its echo behavior once per connection and keeps the ordinary AUX echo.
+
+CFM did not poll GPS (decimal 176) or RTC (178) in this scan. Direct Wi-Fi reads verified versions 1.1 and 1.2 respectively. Use the helper above for accessory inventory. These simulated devices do not implement CFM firmware updates. A wired AUX response requires the planned electrical interface and bus handler.
+
+On an Intel MacBook Pro running macOS 14.8.4, a local client connected through the Network Control Bridge to this Wi-Fi simulator in both Direct AUX and Legacy relay modes. Each mode read AZ and EL 5.24, GPS 1.1 and RTC 1.2, logged zero relay errors and received both axis Stop replies at shutdown. The Mac Bridge suite passed 52 tests with one skip. This bench result covers the Mac relay and ESP32 network path. The CFM discovery result above was recorded on Windows.
+
 The receiver uses UART2 at 115200 baud on GPIO16/17. A checksum-valid UBX NAV-PVT sample younger than 2.5 seconds supplies coordinates when it has a valid position fix. Without a fix, automatic mode returns linked=false and withholds coordinates. For indoor tests, `sim site <latitude> <longitude>` on port 3000 selects the same temporary override as 0xEE. Linked then means the **emulated** GPS can supply coordinates. `sim status` still shows the actual receiver fix and identifies the manual source. `sim site clear` or a reboot removes the override.
 
 The GPS time endpoint prefers fresh, fully resolved GNSS UTC and falls back to a valid DS3231. The RTC endpoint always reads the DS3231 at I²C 0x68 on GPIO21/22. To initialize an oscillator-stop clock, send year, month/day and UTC within ten seconds from one AUX source on one connection. The first parts are staged and the last is verified against the clock. Once initialized, individual setters update their respective fields. Supported years are 2000–2099. Setting a manual site leaves the clock alone.

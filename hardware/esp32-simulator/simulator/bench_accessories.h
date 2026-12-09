@@ -165,7 +165,12 @@ public:
     } else if (!gps && (cmd == 0x83 || cmd == 0x84 || cmd == 0xb3)) {
       if (!stageUtc(frame[2], cmd, frame + 5, n)) return 0;
     } else if (n) return 0;
-    else if (cmd == 0xfe) { data[0] = 1; data[1] = 0; size = 2; } // emulator protocol revision
+    else if (cmd == 0xfe) {
+      // Numeric GET_VER format used by AUX clients. Revisions belong to the emulator.
+      data[0] = 1;
+      data[1] = gps ? 1 : 2;
+      size = 2;
+    }
     else if (gps && cmd == 0x37) { data[0] = fix || manualSite; size = 1; }
     else if (gps && (cmd == 1 || cmd == 2)) {
       if (!manualSite && !fix) return 0;

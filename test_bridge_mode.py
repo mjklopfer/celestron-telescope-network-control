@@ -301,8 +301,8 @@ class BridgeTests(unittest.TestCase):
     def test_relay_disables_tcp_small_packet_batching(self):
         with self.connect(self.bridge.listen_port):
             self.wait('bridge_client')
-            self.assertEqual(self.bridge.upstream.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY), 1)
-            self.assertEqual(self.bridge.client.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY), 1)
+            self.assertNotEqual(self.bridge.upstream.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY), 0)
+            self.assertNotEqual(self.bridge.client.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY), 0)
 
     def test_blocked_log_writer_does_not_block_command_or_reply_relay(self):
         release = threading.Event()
