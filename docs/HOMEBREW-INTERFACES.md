@@ -61,6 +61,10 @@ means outcome unknown; inspect the device before retrying.
 
 ## Modern Wi-Fi management compatibility
 
+Bench 0.3.5 serves simulated AUX on TCP 2000 and management on TCP 3000. Its UDP 55555 subnet broadcast carries JSON with `mac` and `version`. Clients connect to `1.2.3.4` in normal direct-hotspot mode or the router-assigned address in station mode. The password-protected recovery portal uses `192.168.4.1` when recovering from station mode. The legacy RN-171 has a different management path through an in-band command escape on TCP 2000.
+
+The [SkyPortal accessory manual, page 1](https://celestron-site-support-files.s3.amazonaws.com/support_files/93973_Celestron%20SkyPortal%20WiFi%20Accessory_Manual_5LANG_Web.pdf#page=1) tells mobile users to tap **Connect** before **Configure Access Point**. CPWI displays a disconnect-first notice for its WLAN utility. Test each client separately. A screen message alone cannot establish whether TCP 2000 is still open when that client sends a configuration write on TCP 3000.
+
 The ESP32 setup portal supports local setup and recovery. On TCP 3000 the same firmware provides an AMW007-style text interface. Bench 0.3.5 answers `version`, `get wifi.mode`, `get wlan.ssid`, `get wlan.dhcp.enabled`, `get wlan.static.ip`, `get softap.ssid` and a limited `get all`. It stages quoted SSID and passkey writes per client, supports DHCP and station mode, and persists a complete configuration on `save`. It rejects configuration writes while a telescope data client owns TCP 2000.
 
 The [original-module capture in esp-skyportal-module](https://github.com/alex-vg/esp-skyportal-module#todo-list) shows an initial `> ` prompt, CRLF replies, `Set OK` after an SSID write and `Success` after save. Its author also lists writes to `wlan.static.ip`, `wlan.static.netmask` and `wlan.static.gateway` with zero values alongside DHCP. The ESP32 currently emits a prompt after a command, reports its active IP for the static-IP read and lacks those three setters. It also rejects embedded quotation marks that appear in the published SSID example.
