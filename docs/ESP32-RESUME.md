@@ -1,8 +1,10 @@
 # ESP32 accessory controller handoff
 
+For feature selection, pin reservations, backlash calibration and bench acceptance tests, see the [ESP32 feature design guide](ESP32-FEATURE-DESIGN-GUIDE.md).
+
 ## Working bench
 
-Firmware 0.3.4 runs on the USB-powered ESP32. Both Bridge profiles serve simulated AZ/EL motors and read live and saved sites from the connected GPS and EEPROM. The DS3231 holds UTC. A two-byte-addressed EEPROM at 0x57 retains the mount setup, hand-controller standard-zone byte and separate DST flag. A saved fix and the zone settings survived an ESP32 restart. A separate pointing record flags an interrupted encoder reference. [Bench guide and evidence](../hardware/esp32-simulator/README.md)
+The recorded 0.3.5 bench build identified both simulated motors separately in CFM. Both Bridge profiles reached the simulated axes, GPS and RTC. The DS3231 holds UTC. A two-byte-addressed EEPROM at 0x57 retains the mount setup, hand-controller standard-zone byte and separate DST flag. A saved fix and the zone settings survived an ESP32 restart. A separate pointing record flags an interrupted encoder reference. [Bench guide and evidence](../hardware/esp32-simulator/README.md)
 
 ## Resume the work
 

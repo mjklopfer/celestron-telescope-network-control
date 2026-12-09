@@ -16,6 +16,20 @@ Read the current IP from USB `STATUS` at 115200 baud. Select **Direct AUX** and 
 | RTC 0xB2 | Read month/day, year and UTC with 0x03, 0x04 and 0x33. Set them with 0x83 (month, day), 0x84 (big-endian year) and 0xB3 (hour, minute, second). Each field is binary. 0xFE reports the simulated accessory version. |
 | Bench-only 0xEE | 0x01 takes signed 24-bit latitude then longitude, big-endian fractions of a turn, and selects a manual site. 0x02 with no data restores GNSS. Both acknowledge with an empty payload. Use these extensions only after identifying the simulated endpoint on port 3000. |
 
+### Focuser and dew controller discovery
+
+In build 0.3.6.0, Windows CFM 3.0.6295 listed the AMW007-style adapter, both Cosmos motor controllers and the Smart DewHeater Controller 2x (1.0.2). The virtual focuser at AUX address `0x12` responded to position and travel commands. CFM skipped it when its separate model query timed out.
+
+Starting with 0.3.6.1, the focuser answers an empty `GET_MODEL` (`0x05`) with `1B A8` in wire order. Its independent `GET_VER` value is `01 00 00 01` (1.0.1). With **Focus Motor** enabled, CFM 3.0.6295 **Seek Devices** on the flashed ESP32 reported `Focuser on Link: NETWORK using portal: Motorized_Focuser version: 1.0.1`. [Physical focuser model response](https://www.cloudynights.com/forums/topic/744856-celestron-auxbus-scanner/page/10/)
+
+Firmware 0.3.6.2 passed the LAN functionality test on the restored station profile.
+The network test exercised the portal, management socket, both simulated motor
+axes, focuser movement and both dew channels. Direct AUX and Legacy relay each
+reached both requested encoder positions, confirmed Stop, read the GNSS site
+and observed the DS3231 UTC advance. Physical AUX was disabled for these tests.
+
+CPWI keeps a TCP 3000 management connection open while its Wireless Network Connection dialog is on screen. Build 0.3.6.0 closed this socket after ten idle seconds, which could leave CPWI reporting a disconnected socket when sending settings. Starting with 0.3.6.1, an idle management session stays available until the client exits, disconnects, or the network restarts. On the bench a connection left idle for 15 seconds accepted a staged hotspot-name change and returned it on readback. Exiting without saving preserved the original configuration. Reopen the configuration dialog after reloading the board.
+
 ### Find the emulated GPS and RTC
 
 Poll AUX `GET_VER` (`0xFE`, empty payload) on TCP 2000. Starting with bench build 0.3.5, GPS at `0xB0` returns `01 01` (1.1) and RTC at `0xB2` returns `01 02` (1.2). Build 0.3.4 returned `01 00` for both. These are software versions of the simulated accessories. Both devices answer version requests even when the GPS lacks a fix or the clock is unset. To identify the simulator itself, read its management `version` on TCP 3000 or the private AUX signature `CSIMGPS1` at `0xEE/0xFE`.
@@ -162,6 +176,11 @@ seconds and release (do not hold BOOT while powering up). USB commands at 115200
 saved Wi-Fi configuration. Router passwords are not printed or placed in source.
 The setup hotspot password is intentionally a documented bench credential.
 
+For the bench ESP32 ending in `441CA4`, name the temporary Windows WLAN profile **Celestron-Recovery-441CA4**. Set its SSID to **Celestron-441CA4**. In station recovery the portal is at `192.168.4.1`. After the board rejoins the router, verify its station IP and remove the temporary Windows profile.
+
+CPWI 2.5.9 can send the eight-asterisk placeholder back in both passphrase fields when saving a configuration. Build 0.3.6.1 stored those characters literally and fell back to the recovery hotspot. Starting with 0.3.6.2, the management interface treats the exact returned mask as an unchanged passphrase. An explicitly empty passphrase remains a distinct request.
+
+
 ## SkySafari / SkyPortal test
 
 Turn OFF the computer's existing Bridge mode before the app test so its discovery
@@ -296,4 +315,4 @@ module switch to WLAN, then join that router network on the controlling device.
 The switch chooses network mode, not encryption.
 Reference: https://celestron-site-support-files.s3.amazonaws.com/support_files/93973_Celestron%20SkyPortal%20WiFi%20Accessory_Manual_5LANG_Web.pdf
 
-The initial provisioning validation covered eight mocked backend tests and two focused GUI tests. Actual credential changes, recovery after a failed join, and commercial module interoperability require a separate provisioning test.
+The initial provisioning validation covered eight mocked backend tests and two focused GUI tests. The ESP32 subsequently rejoined the infrastructure LAN after its saved profile was restored. Commercial module provisioning still needs hardware verification.

@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <math.h>
+#include "optical_accessories.h"
 
 struct ShamSettings {
   uint32_t cordwrapPosition = 0; // virtual AZ encoder counts
@@ -17,6 +18,7 @@ struct ShamSettings {
 class AuxSimulator {
 public:
   ShamSettings settings;
+  OpticalAccessories optical;
   uint32_t encoderReferenceRevision = 0;
   double position[2] = {0, 1398101.333333}; // AZ 0 degrees, ALT 30 degrees.
   double speed[2] = {0, 0}; // Encoder counts per second.
@@ -33,11 +35,13 @@ public:
   }
   // Cancel virtual rates and targets on both axes.
   void stop() {
+    optical.stop();
     for (int i = 0; i < 2; ++i) { speed[i] = 0; movingTo[i] = false; }
   }
   // Advance virtual positions using elapsed time and shortest-path GoTo targets.
   void tick(double seconds) {
     if (seconds < 0 || seconds > 1) return;
+    optical.tick(seconds);
     for (int i = 0; i < 2; ++i) {
       if (movingTo[i]) {
         double delta = target[i] - position[i];
@@ -55,12 +59,15 @@ public:
   size_t reply(const uint8_t *frame, size_t length, uint8_t *out) {
     if (length < 6 || frame[1] + 3u != length) return 0;
     uint8_t source = frame[2], destination = frame[3], command = frame[4];
-    if (destination != 0x10 && destination != 0x11) return 0;
     int axis = destination - 0x10;
     const uint8_t *data = frame + 5;
     size_t n = length - 6, size = 0;
-    uint8_t payload[8] = {};
-    if (command == 0xfe && n == 0) {
+    uint8_t payload[16] = {};
+    if (destination != 0x10 && destination != 0x11) {
+      int result = optical.answer(destination, command, data, n, payload);
+      if (result < 0) return 0;
+      size = (size_t)result;
+    } else if (command == 0xfe && n == 0) {
       payload[0] = 5; payload[1] = 24; size = 2;
     } else if (command == 0x05 && n == 0) {
       payload[0] = 0x15; payload[1] = 0x83; size = 2;

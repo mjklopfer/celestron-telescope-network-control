@@ -35,7 +35,7 @@ function updateMode(){
  $('password').disabled=local;
  $('scanButton').disabled=local||scanRunning;
  $('modeHint').textContent=local?
-  'After reboot, join {{APNAME}} (password: cosmossetup). Setup page: http://1.2.3.4 and telescope port: 2000. No router needed.':
+  'After reboot, join the configured hotspot. Setup page: http://1.2.3.4 and telescope port: 2000. No router needed.':
   'Select your router network and enter its password. The simulator saves it, reboots and reconnects automatically.';
 }
 document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',updateMode));

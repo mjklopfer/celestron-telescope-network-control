@@ -24,6 +24,10 @@ size_t request(AuxSimulator &mount, uint8_t dest, uint8_t cmd,
 int main() {
   AuxSimulator mount;
   uint8_t out[32];
+  const uint8_t cfmFocusModel[] = {0x3b, 3, 0x21, 0x12, 5, 0xc5};
+  const uint8_t expected[] = {0x3b, 5, 0x12, 0x21, 5, 0x1b, 0xa8, 0};
+  assert(mount.reply(cfmFocusModel, sizeof(cfmFocusModel), out) == sizeof(expected));
+  for (size_t i = 0; i < sizeof(expected); ++i) assert(out[i] == expected[i]);
   assert(request(mount, 0x10, 0xfe, nullptr, 0, out) == 8);
   assert(out[5] == 5 && out[6] == 24);
   assert(request(mount, 0x11, 1, nullptr, 0, out) == 9);

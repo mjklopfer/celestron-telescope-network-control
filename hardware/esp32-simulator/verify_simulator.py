@@ -72,6 +72,36 @@ def verify(host):
                     "delta_counts": delta, "delta_degrees": delta * 360 / 16777216,
                     "stop_verified": True,
                 }
+            if "0.3.6." in identity:
+                assert reply(connection, 0xb0, 0xfe) == bytes((1, 1))
+                assert reply(connection, 0xb2, 0xfe) == bytes((1, 2))
+                assert reply(connection, 0x12, 0xfe) == bytes((1, 0, 0, 1))
+                if "0.3.6.0," not in identity:
+                    assert reply(connection, 0x12, 0x05) == bytes.fromhex("1b a8")
+                limits = reply(connection, 0x12, 0x2c)
+                assert limits == bytes(4) + (60000).to_bytes(4, "big")
+                start = int.from_bytes(reply(connection, 0x12, 1), "big")
+                goal = start + 40 if start < 59960 else start - 40
+                reply(connection, 0x12, 2, goal.to_bytes(3, "big"))
+                time.sleep(.15)
+                assert int.from_bytes(reply(connection, 0x12, 1), "big") == goal
+                assert reply(connection, 0x12, 0x13) == bytes((255,))
+                reply(connection, 0x12, 2, start.to_bytes(3, "big"))
+                assert reply(connection, 0xbb, 5) == bytes((1, 7))
+                assert reply(connection, 0x17, 0x10) == bytes((3,))
+                assert len(reply(connection, 0x17, 0x18)) == 9
+                for channel in (0, 1):
+                    previous = reply(connection, 0x17, 0x12, bytes((channel,)))
+                    try:
+                        reply(connection, 0x17, 0x17, bytes((channel, 90)))
+                        status = reply(connection, 0x17, 0x12, bytes((channel,)))
+                        assert status[1:3] == bytes((0, 90))
+                    finally:
+                        if previous[1]:
+                            reply(connection, 0x17, 0x16, bytes((channel, previous[1], previous[5])))
+                        else:
+                            reply(connection, 0x17, 0x17, bytes((channel, previous[2])))
+                result["accessories"] = "GPS, RTC, focuser travel and both dew channels passed"
         finally:
             for axis in (0x10, 0x11):
                 connection.sendall(packet(axis, 0x24, b"\x00"))
