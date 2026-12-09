@@ -59,12 +59,19 @@ Do not run alongside another controlling application. This prototype is not yet
 wired into the GUI/MCP. No live write was tested. A failed reply after a write
 means outcome unknown; inspect the device before retrying.
 
-## Firmware and desktop implementation path (pending)
+## Modern Wi-Fi management compatibility
 
-1. Add standard-compatible management reads and staged writes to our firmware;
-   validate SSID/password lengths and quoting, DHCP/static addresses and mode.
-   Use the same backing configuration as the portal. Save atomically; respond
-   before restart/reconnection. Never log passwords or return them in get all.
+The ESP32 setup portal supports local setup and recovery. On TCP 3000 the same firmware provides an AMW007-style text interface. Bench 0.3.5 answers `version`, `get wifi.mode`, `get wlan.ssid`, `get wlan.dhcp.enabled`, `get wlan.static.ip`, `get softap.ssid` and a limited `get all`. It stages quoted SSID and passkey writes per client, supports DHCP and station mode, and persists a complete configuration on `save`. It rejects configuration writes while a telescope data client owns TCP 2000.
+
+The [original-module capture in esp-skyportal-module](https://github.com/alex-vg/esp-skyportal-module#todo-list) shows an initial `> ` prompt, CRLF replies, `Set OK` after an SSID write and `Success` after save. Its author also lists writes to `wlan.static.ip`, `wlan.static.netmask` and `wlan.static.gateway` with zero values alongside DHCP. The ESP32 currently emits a prompt after a command, reports its active IP for the static-IP read and lacks those three setters. It also rejects embedded quotation marks that appear in the published SSID example.
+
+CPWI displayed a disconnect-first notice when its Wi-Fi configuration utility was selected during a mount session. That observation establishes a CPWI user-interface rule. The complete request sequence from a **disconnected** CPWI configuration session is still an acceptance test. Compare the first prompt, field order, static fields under DHCP, quoting, save reply, reconnect and readback against the commercial module. Use disposable network credentials when collecting or sharing provisioning traces.
+
+## Remaining firmware and desktop work
+
+1. Verify the staged DHCP path against CPWI and the commercial module. Complete
+   the missing management behavior identified above and verify that provisioning
+   from either interface survives restart and is readable through the other.
 2. Advertise a versioned capability response under our own namespace. A simulator
    remains identified as such. Stock AUX traffic remains compatible; extensions
    are enabled only after identification and capability checks.
