@@ -547,6 +547,23 @@ class Bridge:
                     return frame[5:-1]
         return None
 
+    def verify_startup_encoders(self):
+        for axis in AXES:
+            if self.stopping.is_set():
+                return
+            self.request(axis, 0xfe)
+            # A real WiFly delivered a valid position after 1.39 s. Keep
+            # ownership of this socket and retry only the outstanding axis.
+            for _ in range(2):
+                if self.stopping.is_set():
+                    return
+                count = self.request(axis, 1, timeout=1.8)
+                if count is not None and len(count) == 3:
+                    break
+            else:
+                if not self.stopping.is_set():
+                    raise ConnectionError('Bridge not ready: encoder replies missing; disconnect other telescope clients')
+
     def send_stops(self, axes=AXES):
         """Attempt Stop on the requested axes and record unconfirmed delivery."""
         for axis in axes:
@@ -693,13 +710,7 @@ class Bridge:
                         raise ConnectionError('Telescope closed during startup')
                 except socket.timeout:
                     pass
-            for axis in AXES:
-                self.request(axis, 0xfe)
-                count = self.request(axis, 1)
-                if self.stopping.is_set():
-                    return
-                if count is None or len(count) != 3:
-                    raise ConnectionError('Bridge not ready: encoder replies missing; disconnect other telescope clients')
+            self.verify_startup_encoders()
             if self.stopping.is_set():
                 return
             # Do not advertise a connectable motor-control socket until the

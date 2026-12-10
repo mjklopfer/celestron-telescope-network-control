@@ -13,6 +13,20 @@ from motor_control import motor_packet
 from test_motor_control import FakeRecorder
 
 
+class StartupEncoderTests(unittest.TestCase):
+    def test_retry_only_missing_axis_and_require_full_positions(self):
+        bridge = Bridge('127.0.0.1', listen_port=0)
+        with patch.object(bridge, 'request', side_effect=[
+                b'\x05\x18', None, b'\0\0\0', b'\x05\x18', b'\0\0\1']) as request:
+            bridge.verify_startup_encoders()
+            self.assertEqual([call.args for call in request.call_args_list],
+                             [(16, 254), (16, 1), (16, 1), (17, 254), (17, 1)])
+        with patch.object(bridge, 'request', side_effect=[
+                None, b'\0\0\0', None, b'', b'\1\2']):
+            with self.assertRaisesRegex(ConnectionError, 'encoder replies missing'):
+                bridge.verify_startup_encoders()
+
+
 class FirmwarePassthroughTests(unittest.TestCase):
     def setUp(self):
         self.mount = socket.socket()
