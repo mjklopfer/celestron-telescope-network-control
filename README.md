@@ -61,7 +61,7 @@ system Python. Buster's Python 3.7 is too old; use the
 | --- | --- |
 | Windows 11 / Python 3.14.4 | Current GUI review, offline tests, startup smoke and package build |
 | Raspberry Pi OS / Raspbian 10 Buster, armv7l / Python 3.12.16 | Current installation, startup, focused offline tests and desktop launch |
-| macOS | Earlier working GUI/Aqua layout checks; newest UI changes require a fresh Mac review |
+| macOS | Intel MacBook Pro on macOS 14.8.4 relayed AZ, EL, GPS and RTC replies in both Direct AUX and Legacy modes. The Mac suite passed 52 tests with one skip. [Mac bench results](hardware/esp32-simulator/README.md) |
 
 [Validation history](docs/VALIDATION.md) separates software checks from physical
 motion tests. Earlier COSMOS/KStars two-axis motion and Stop checks do not establish
@@ -87,7 +87,12 @@ Activate the environment using the command for your shell:
 source .venv/bin/activate
 ```
 
-Then install and start:
+Windows, Linux and macOS use the same Python application and Bridge relay.
+Select Direct AUX or Legacy to match the telescope adapter. The Pi service
+starts that relay with a Linux shell launcher. Git preserves LF line endings
+for these scripts when checking them out on Windows.
+
+Install and start the desktop application from the activated environment:
 
 ```sh
 python -m pip install -e .

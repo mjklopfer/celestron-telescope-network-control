@@ -61,3 +61,19 @@ Evaluate variable-rate output as its own backend. Our handset USB adapter docume
 | Time, site and pointing | Preserve the current fresh-GNSS and valid-RTC behavior. Future NTP synchronization needs an explicit source, timestamp and holdover test. Test no-fix, stale fix, midnight rollover and cold boot. Keep compass/encoder pointing estimates separate from the last good site and require optical verification before reuse. [Bench snapshot and clock guide](../hardware/esp32-simulator/README.md) |
 
 **Suggested implementation order.** Capture simulator regression traces first. Add the optical calibration estimator in replay and the optional virtual focuser over TCP. Validate physical AUX receive-only, then validate forwarding and accessory replies. Exercise live motion, guide-pulse coexistence, powered heater/focuser outputs and firmware maintenance separately so a failure can be traced to one change.
+
+## ST-4 guide-input proposal
+
+Entry 101 in the local design journal contains the supplied Google wiring table
+and Arduino example. The sketch logs the start and end of each active-low
+closure. Its 1 ms polling delay does not measure pulse duration. Timestamp both
+edges and verify measured widths with manual guide pulses before enabling output.
+
+**GPIO25, GPIO26 and GPIO32 already serve physical AUX on this board.**
+The proposed 25/26/27/32 mapping cannot coexist with that interface. Select
+unused pins from the complete board schematic. Confirm cable continuity,
+connector orientation, common contact, idle voltage and the camera's output
+type before relying on internal 3.3 V pull-ups. Leave contact 1 disconnected.
+The zero-component claim is unverified on this assembly. A guide-camera ST-4
+output and the telescope AUX connector have different electrical interfaces.
+[Board wiring](ESP32-ACCESSORY-WIRING.md) · [ZWO guide-port pin numbering](https://bbs.zwoastro.com/d/9751-st4-port-pinout) · [Espressif GPIO constraints](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html)

@@ -3,3 +3,4 @@ examples/indi/cosmos-ccd-simulator text eol=lf
 examples/indi/launch-cosmos-kstars text eol=lf
 examples/indi/*.service text eol=lf
 examples/indi/*.patch text eol=lf
+*.sh text eol=lf
